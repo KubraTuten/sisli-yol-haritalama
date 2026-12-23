@@ -137,6 +137,21 @@ def kayit_satirlari(yol):
                     continue
 
 
+def kayit_suresi(yol):
+    """Son turda arabanın hareketli olduğu süre, saniye (BOŞLUK ile kalkış ve duruş arası)."""
+    sure, kalkis, an = 0.0, None, 0.0
+    for an, tur, icerik in kayit_satirlari(yol):
+        if tur != "OLAY":
+            continue
+        if icerik == "SIFIRLA":
+            sure, kalkis = 0.0, an if kalkis is not None else None
+        elif icerik == "BASLA" and kalkis is None:
+            kalkis = an
+        elif icerik == "DUR" and kalkis is not None:
+            sure, kalkis = sure + an - kalkis, None
+    return sure + (an - kalkis if kalkis is not None else 0.0)
+
+
 class KayitKaynagi(_Kaynak):
     """Eski bir turu aynı hızda yeniden oynatır. Olaylar 'OLAY,...' satırı olarak gelir."""
     ad = "kayıt"

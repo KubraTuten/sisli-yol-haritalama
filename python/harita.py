@@ -5,6 +5,7 @@
   python harita.py --seri                  USB kablosu (yedek)
   python harita.py --kayit DOSYA           eski bir turu yeniden oynat
   python harita.py --kayit DOSYA --hiz 23  aynı turu başka hız değeriyle çiz
+  python harita.py --kayit DOSYA --yol 185 hızı o turun süresinden bul (araba 185 cm gittiyse)
 """
 import argparse
 import csv
@@ -20,7 +21,7 @@ except ImportError:
                      "(Linux: sudo apt install python3-tk).")
 
 from ayar import AyarHatasi, Ayarlar
-from baglanti import KablosuzKaynak, KayitKaynagi, SeriKaynak
+from baglanti import KablosuzKaynak, KayitKaynagi, SeriKaynak, kayit_suresi
 from cekirdek import SAG, SOL, Sistem
 from ses import UyariSesi
 
@@ -117,7 +118,7 @@ class Ekran:
         if len(s.isaretler) >= 2:
             metin += f"\nSon iki işaret arası: {s.isaretler[-1][2] - s.isaretler[-2][2]:+.1f}°"
         self.e_yon.config(text=metin)
-        self.e_hareket.config(text="● Araba hareketli, harita çiziliyor" if s.hareket else "■ Araba duruyor (BOŞLUK)",
+        self.e_hareket.config(text="● Araba hareketli, harita çiziliyor" if s.hareket else f"■ Araba duruyor (BOŞLUK)\nHareket süresi: {s.sure:.1f} sn",
                               fg=YESIL if s.hareket else SOLUK)
         self.e_baglanti.config(text=f"Bağlantı: {self.kaynak.ad}, " + ("veri geliyor" if veri else
                                (self.kaynak.hata or "VERİ YOK")), fg=YAZI if veri else KIRMIZI)
@@ -290,7 +291,12 @@ def main():
     grup.add_argument("--seri", action="store_true", help="USB kablosu ile bağlan")
     grup.add_argument("--kayit", metavar="DOSYA", help="eski turu yeniden oynat")
     a.add_argument("--hiz", type=float, metavar="CM_SN", help="ayarlardaki hız yerine bunu kullan")
+    a.add_argument("--yol", type=float, metavar="CM", help="kayıttaki turda gidilen yol; hız bundan hesaplanır")
     secim = a.parse_args()
+    if secim.yol and not secim.kayit:
+        a.error("--yol yalnızca --kayit ile kullanılır")
+    if secim.yol and secim.hiz:
+        a.error("--yol ile --hiz birlikte kullanılmaz")
     try:
         ayar = Ayarlar()
     except AyarHatasi as hata:
@@ -304,6 +310,12 @@ def main():
     elif secim.seri:
         kaynak = SeriKaynak(ayar.seri_port)
     elif secim.kayit:
+        if secim.yol:
+            sure = kayit_suresi(secim.kayit)
+            if sure <= 0:
+                raise SystemExit("Kayıtta kalkış ve duruş yok, hız hesaplanamadı.")
+            secim.hiz = secim.yol / sure
+            print(f"Süre {sure:.1f} saniye, hız {secim.hiz:.1f} cm/sn")
         kaynak = KayitKaynagi(secim.kayit)
     else:
         kaynak = KablosuzKaynak(ayar.adres, ayar.kapi)

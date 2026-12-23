@@ -1,4 +1,5 @@
 """Donanımsız yazılım testleri: python test_yazilim.py"""
+import math
 import sys
 import tempfile
 import time
@@ -9,7 +10,7 @@ KOK = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(KOK / "python"), str(KOK / "test")]
 
 from ayar import Ayarlar, VARSAYILAN_YOL, deger_yaz
-from baglanti import KablosuzKaynak, KayitKaynagi
+from baglanti import KablosuzKaynak, KayitKaynagi, kayit_suresi
 from benzetim import BenzetimSunucusu, SanalAraba, kontrol_noktalari
 from cekirdek import ON, SAG, SOL, Sistem, guvenli_hiz, paket_oku, paket_yaz
 from kalibrasyon import hiz_hesapla
@@ -153,6 +154,37 @@ class Testler(unittest.TestCase):
                     ikinci.satir_isle(satir, an)
             self.assertGreater(len(ilk.duvar[SAG]), 3)
             self.assertEqual(ikinci.duvar, ilk.duvar)
+
+    def test_kayit_suresi(self):
+        """Yalnızca son turun hareketli süresi sayılır."""
+        with tempfile.TemporaryDirectory() as k:
+            yol = Path(k) / "tur.csv"
+            yol.write_text("10;OLAY;BASLA\n13;OLAY;DUR\n14;OLAY;SIFIRLA\n20;OLAY;BASLA\n"
+                           "24;PAKET;x\n28;OLAY;DUR\n40;PAKET;x\n", encoding="utf-8")
+            self.assertAlmostEqual(kayit_suresi(yol), 8)
+
+    def test_elle_itme(self):
+        """Hız tur içinde %10 oynasa da tur süresiyle düzeltince 10 noktanın 8'i tutmalı."""
+        for tohum in range(10):
+            a = ayarlar()
+            araba, satirlar, kalkis = SanalAraba(a, tohum=tohum, hiz_hatasi=0), [], None
+            for i in range(2000):
+                if i == 30:
+                    araba.komut("BASLA")
+                    kalkis = araba.t
+                araba.gercek_hiz = 23 * (1 + 0.1 * math.sin(tohum + araba.t * 1.5))
+                satir, bilgi = araba.sonraki()
+                satirlar.append((satir, araba.t))
+                if bilgi:
+                    break
+            a.hiz = araba.s / (araba.t - kalkis)
+            s = Sistem(a)
+            for i, (satir, an) in enumerate(satirlar):
+                if i == 30:
+                    s.basla(an)
+                if satir:
+                    s.satir_isle(satir, an)
+            self.assertGreaterEqual(uygun_nokta(s), 8)
 
     def test_hiz_kalibrasyonu(self):
         olcum = [(i * 0.12, 150.0) for i in range(10)]

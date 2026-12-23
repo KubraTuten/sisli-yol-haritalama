@@ -77,6 +77,7 @@ class Sistem:
         self.duvar = {SAG: [], SOL: []}
         self.isaretler = []
         self.alinan = self.kayip = 0
+        self.sure = 0.0             # arabanın hareketli olduğu süre, saniye
         self.engel_sayisi = 0
         self.uyari = False
         self._yan = {SAG: deque(maxlen=5), SOL: deque(maxlen=5)}
@@ -138,7 +139,9 @@ class Sistem:
         a = self.ayar
         yeni_yon = 90.0 + a.jiro_yon * a.jiro_olcek * (p.aci - self.aci0)
         if eski is not None and self.hareket:
-            yol = a.hiz * (p.ms - eski.ms) / 1000        # yol = hız × süre
+            dt = (p.ms - eski.ms) / 1000
+            self.sure += dt
+            yol = a.hiz * dt                             # yol = hız × süre
             orta = math.radians((self.yon + yeni_yon) / 2)
             self.x += yol * math.cos(orta)
             self.y += yol * math.sin(orta)
