@@ -1,1 +1,30 @@
-# sisli-yol-haritalama
+# Sisli havada yol haritalandırma
+
+Ses dalgalı mesafe sensörleri ve jiroskop taşıyan oyuncak araba, pistin kuş bakışı haritasını laptop ekranında canlı çizer. Öndeki engelde sesli uyarı verir ve güvenli hızı gösterir. İnternet ve uydudan konum gerekmez.
+
+![Ekran görüntüsü, sanal verilerle](test/benzetim_ekrani.png)
+
+## Şu anki durum (23 Aralık 2026)
+
+| Parça | Durum |
+|---|---|
+| ESP32 kodu | Yazıldı, hatasız derlendi. **Gerçek kartta çalıştırılmadı.** |
+| Python harita programı | Sanal arabayla uçtan uca çalıştı. **Gerçek veriyle ve Windows'ta denenmedi.** |
+| Bağlantı şeması, montaj ve test rehberi | Yazıldı, cumartesi uygulanacak. |
+| Kalibrasyon değerleri | `python/ayarlar.ini` içindeki sayılar tahmin, ölçülecek. |
+
+## Donanımsız deneme (şimdi yapılabilir)
+
+1. [python.org](https://www.python.org/downloads/) adresinden Python kurun (3.9 ya da üstü). Kurulumda "Add python.exe to PATH" kutusunu işaretleyin.
+2. `python` klasöründe `1_benzetim.bat` dosyasına çift tıklayın. macOS ve Linux'ta: `python3 harita.py --benzetim`
+
+Sanal araba kendi kendine yola çıkar, virajı döner ve engelin önünde durur. Engelde bip sesi duymalısınız.
+
+## Klasörler
+
+- `plan` proje planı
+- `donanim` bağlantı şeması ve [cumartesi rehberi](donanim/CUMARTESI_REHBERI.md)
+- `gomulu-yazilim` ESP32 kodları: önce `baglanti_testi`, sonra `sisli_yol`
+- `python` harita ekranı, benzetim, kalibrasyon ve `ayarlar.ini`
+- `pist` önerilen pist çizimi
+- `test` 10 nokta karşılaştırması ve yazılım testleri (`python test_yazilim.py`)
