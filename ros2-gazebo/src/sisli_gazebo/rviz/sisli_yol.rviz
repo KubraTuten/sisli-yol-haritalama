@@ -1,6 +1,4 @@
-Panels:
-  - Class: rviz_common/Displays
-    Name: Displays
+Panels: []
 Visualization Manager:
   Class: ""
   Global Options:
@@ -21,6 +19,22 @@ Visualization Manager:
       Enabled: true
       Topic:
         Value: /harita
+        Depth: 1
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+    - Class: rviz_default_plugins/Marker
+      Name: Levha
+      Enabled: true
+      Topic:
+        Value: /levha
+        Depth: 1
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+    - Class: rviz_default_plugins/MarkerArray
+      Name: Ozet
+      Enabled: true
+      Topic:
+        Value: /ozet
         Depth: 1
         Durability Policy: Transient Local
         Reliability Policy: Reliable
@@ -61,12 +75,10 @@ Visualization Manager:
       Name: Current View
       Angle: -1.5708
       Scale: 330
-      X: 0.72
+      X: 0.93
       Y: 0.55
 Window Geometry:
-  Displays:
-    collapsed: true
   Hide Left Dock: false
   Hide Right Dock: true
   Width: 1200
-  Height: 760
+  Height: 960
