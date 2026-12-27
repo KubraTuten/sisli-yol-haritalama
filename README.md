@@ -35,7 +35,7 @@ Siste sürücü yolu göremez, kamera da işe yaramaz. Bu projede araç yolu ses
 27 Aralık 2026 itibarıyla:
 
 - Tarayıcı simülasyonu çalışıyor.
-- Gazebo simülasyonu ROS 2 Jazzy ve Gazebo Harmonic ile çalıştı, kendi bilgisayarlarımızda henüz denemedik.
+- Gazebo simülasyonu kendi bilgisayarımızda çalışıyor. 10 turun hepsinde araba engelin önünde durdu, harita hedefi tuttu.
 - Python programı sanal araçla çalışıyor, gerçek sensör verisiyle denenmedi.
 - Kart kodları derlendi ama karta yüklenip çalıştırılmadı.
 - Donanım kısmına şimdilik ara verdik. Kod dört sensöre göre ayarlı: önde, sağda ve solda HC-SR04, önde bir de kızılötesi. Jiroskop da var. `python/ayarlar.ini` içindeki değerler tahmin, donanım kurulunca ölçülecek.

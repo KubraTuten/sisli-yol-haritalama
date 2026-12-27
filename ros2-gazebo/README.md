@@ -1,6 +1,6 @@
 # Gazebo ve ROS 2 simülasyonu
 
-Araba sisli pistte kendi kendine gider. Kamera sisten bir şey göremez, harita ses sensörleri ve jiroskopla çizilir. Araba engelin önünde uyarı verip durur.
+Araba sisli pistte kendi kendine gider. Kamera sisten bir şey göremez, harita ses sensörleri ve jiroskopla çizilir. Araba engelin önünde uyarı verip durur, haritanın ne kadar doğru olduğu ekrana yazılır.
 
 ![Üstte Gazebo, altta harita ekranı](../test/gazebo_ekrani.png)
 
@@ -42,7 +42,7 @@ cd ~/sisli-yol-haritalama/ros2-gazebo
 ./baslat.sh
 ```
 
-İki pencere açılır. Gazebo'da pist ve araba, RViz'de harita, kamera ve bilgi paneli görünür. Araba jiroskop ayarı için 4 saniye kadar bekler, sonra yola çıkar ve yaklaşık 10 saniyede engele varır.
+İki pencere açılır. Gazebo'da pist ve araba, RViz'de büyük levha, harita, kamera ve bilgi paneli görünür. Araba jiroskop ayarı için 4 saniye kadar bekler, sonra yola çıkar ve yaklaşık 10 saniyede engele varır.
 
 Kapatmak için terminalde Ctrl + C'ye basın. Kapanırken görünen `process has died` satırları normaldir. Turu tekrarlamak için yeniden `./baslat.sh` yazın.
 
@@ -57,7 +57,7 @@ Kapatmak için terminalde Ctrl + C'ye basın. Kapanırken görünen `process has
 
 ### Harita ne kadar doğru?
 
-Araba durunca harita `sonuclar/son_harita.csv` dosyasına yazılır. Gerçek pistle karşılaştırmak için:
+Araba durunca sonuç ekranda çıkar. Harita `sonuclar/son_harita.csv` dosyasına da yazılır. Her noktanın sapmasını tek tek görmek için:
 
 ```bash
 python3 ../test/olcum_karsilastir.py sonuclar/son_harita.csv
@@ -103,6 +103,9 @@ Etkilemediğini varsaydık, ölçmedik. Simülasyonda sis yalnızca kamerayı ka
 **Neden Gazebo'nun kendi sisini kullanmadınız?**
 Ön ses sensörünün ölçümünü 75 cm'den 41 cm'ye kadar düşürdü. Bu gerçek sesin davranışı değil, Gazebo'nun sensörü ışınlarla taklit etmesinden kaynaklanıyor. Biz sisi kamera görüntüsüne uzaklığa göre ekledik.
 
+**Gerçek pisti biliyorsanız haritayı neden çiziyorsunuz?**
+Araba pisti bilmiyor, haritayı yalnızca sensörleriyle çiziyor. Gerçek ölçüleri tur bitince, haritanın doğruluğunu denetlemek için kullanıyoruz.
+
 **Ölçüm hataları gerçek mi?**
 Hayır, tahmin. Ölçüm oynaması 0,3 cm, yanlış yankı oranı %3.
 
@@ -114,12 +117,16 @@ Hayır, bunlar simülasyon sonuçları.
 
 ## Neler denendi?
 
-Simülasyon, ekran kartı olmayan bir bulut bilgisayarda ROS 2 Jazzy ve Gazebo 8.10 Harmonic ile çalıştırıldı.
+| Nerede | Tur | Sonuç |
+|---|---|---|
+| Kendi bilgisayarımız (dizüstü, Intel Iris Xe) | 10, en az 7'si sisli. İlk 3'ü sürüş hesabının önceki haliyle | Hepsinde araba engelin önünde durdu, 10 kontrol noktasının 9'u ya da 10'u 5 cm içinde kaldı |
+| Ekran kartı olmayan bulut bilgisayar, sürüş hesabının önceki hali | 9, hepsi sisli | Aynı sonuç, 2 turda virajda kısa bir yanlış uyarı çıktı |
 
-- 9 sisli turun hepsinde araba engelin önünde durdu. 10 kontrol noktasının 9'u ya da 10'u 5 cm içinde kaldı, hedef 8'di. 2 turda virajda kısa bir yanlış uyarı çıktı.
-- Araba dururken ses ölçümleri sisli ve sissiz ortamda aynı çıktı.
+Hedef, en az 8 noktanın 5 cm içinde kalmasıydı. Bulut bilgisayarda, araba dururken ses ölçümleri sisli ve sissiz ortamda aynı çıktı.
 
-Kendi bilgisayarlarımızda, 2. adımdaki `apt` kurulumuyla, klavyeyle sürerek ve uzun süre çalıştırarak henüz denenmedi. Denemede ROS başka bir paket kaynağından kurulmuştu.
+**Bilinen sınır:** Arka arkaya birkaç ölçüm bozulursa araba virajda yoldan çıkabilir. Gazebo'suz hızlı testte 400 turun 1'inde oldu. Olursa turu yeniden başlatın.
+
+Klavyeyle sürmek ve uzun süre çalıştırmak henüz denenmedi.
 
 Hesapları Gazebo açmadan test etmek için: `python3 src/sisli_gazebo/test/test_surus.py`
 

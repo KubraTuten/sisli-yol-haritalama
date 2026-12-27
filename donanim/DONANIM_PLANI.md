@@ -330,7 +330,7 @@ USB'yi çekin. Biri listeyi okusun, biri parmağıyla göstersin.
 
 - [ ] Kırmızı hatta yalnızca ESP32 VIN, üç HC-SR04 VCC ve köprü var.
 - [ ] Kızılötesi ve MPU6050'nin VCC uçları 5. sırada.
-- [ ] Beş sensörün GND ucu mavi hatta.
+- [ ] Dört sensörün ve jiroskopun GND ucu mavi hatta.
 - [ ] Üç ECHO'nun üçü de önce 1 kΩ dirence giriyor (18, 33, 48. sıra).
 - [ ] ESP32'nin D34, D35 ve D32 kabloları dirençten sonra (23, 38, 53. sıra).
 - [ ] Dirençlerin çıplak telleri birbirine değmiyor.
