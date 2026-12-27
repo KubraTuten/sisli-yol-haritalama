@@ -1,4 +1,6 @@
-# Yapım rehberi: iki sensör, iki tur, elle itme
+# Tek ses sensörlü yedek düzen: iki tur, elle itme
+
+> **Asıl plan dört sensörlüdür: [donanım planı](DONANIM_PLANI.md).** Bu sayfa yalnızca elinizde tek HC-SR04 varsa geçerlidir. Önce iki `.ino` dosyasında `SENSOR_SAYISI = 1`, `python/ayarlar.ini` içinde `sensor_sayisi = 1` yazın.
 
 Montajdan birleşik haritaya kadar tek akış. Bir adım çalışmadan sonrakine geçmeyin.
 
@@ -8,7 +10,7 @@ Montajdan birleşik haritaya kadar tek akış. Bir adım çalışmadan sonrakine
 
 ## 1. Bağlantı
 
-![İki sensörlü bağlantı şeması](baglanti_semasi.png)
+![İki sensörlü bağlantı şeması](baglanti_semasi_tek_sensor.png)
 
 Kabloları güç kapalıyken takın.
 
@@ -19,7 +21,7 @@ Kabloları güç kapalıyken takın.
 | HC-SR04 | ECHO | 1 kΩ dirençten sonra GPIO 35; GPIO 35'ten de 2 kΩ ile GND'ye |
 | KY-032 | + | **3V3** (5V'a değil: çıkışı ESP32'ye zarar verebilir) |
 | KY-032 | GND | GND |
-| KY-032 | OUT (bazı kartlarda S) | GPIO 34, direnç gerekmez |
+| KY-032 | OUT (bazı kartlarda S) | GPIO 33, direnç gerekmez |
 | KY-032 | EN | Boş, karttaki küçük atlama parçası takılı |
 | MPU6050 | VCC / GND | 3V3 / GND |
 | MPU6050 | SDA / SCL | GPIO 21 / GPIO 22 |

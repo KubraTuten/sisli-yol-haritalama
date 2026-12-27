@@ -27,7 +27,7 @@ Siste sürücü yolu göremez, kamera da işe yaramaz. Bu projede araç yolu ses
 | Arduino C++ | ESP32 ve ESP8266 kart kodları |
 | UDP, pySerial | Karttan bilgisayara kablosuz ve kablolu veri aktarımı |
 | HC-SR04 | Sesle mesafe ölçümü |
-| KY-032 | Kızılötesiyle engel algılama |
+| Kızılötesi sensör (KY-032 ya da 3 iğneli modül) | Engel algılama |
 | MPU6050 | Jiroskop, aracın dönüşünü ölçer |
 
 ## Neredeyiz?
@@ -38,6 +38,8 @@ Siste sürücü yolu göremez, kamera da işe yaramaz. Bu projede araç yolu ses
 - Gazebo simülasyonu ROS 2 Jazzy ve Gazebo Harmonic ile çalıştı, kendi bilgisayarlarımızda henüz denemedik.
 - Python programı sanal araçla çalışıyor, gerçek sensör verisiyle denenmedi.
 - Kart kodları derlendi ama karta yüklenip çalıştırılmadı.
-- Donanım kısmına şimdilik ara verdik. Kod, önde bir KY-032 ve yanda bir HC-SR04 olacak şekilde ayarlı. `python/ayarlar.ini` içindeki değerler tahmin, donanım kurulunca ölçülecek.
+- Donanım kısmına şimdilik ara verdik. Kod dört sensöre göre ayarlı: önde, sağda ve solda HC-SR04, önde bir de kızılötesi. Jiroskop da var. `python/ayarlar.ini` içindeki değerler tahmin, donanım kurulunca ölçülecek.
 
-Donanım için: [yapım rehberi](donanim/KY032_REHBERI.md), [ESP-12 kurulumu](donanim/ESP12_REHBERI.md)
+**Donanımı kurmak için: [baştan sona donanım planı](donanim/DONANIM_PLANI.md).** Malzemeden teste kadar adım adım anlatır, gerçek donanımda henüz denenmedi.
+
+Yedek düzenler: [tek ses sensörüyle](donanim/KY032_REHBERI.md), [ESP-12 kartıyla](donanim/ESP12_REHBERI.md)

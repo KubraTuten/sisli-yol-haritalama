@@ -2,6 +2,8 @@
 
 ESP32 yerine ESP-12'li bir kart kullanılacaksa bu sayfa geçerlidir. Sensörler, breadboard delikleri ve Python programı aynı kalır. Yalnızca kart tarafındaki kablo uçları ve yüklenen kod değişir.
 
+Bu kartta yeterli pin olmadığı için **en fazla bir HC-SR04** takılır. Dört sensörlü [donanım planı](DONANIM_PLANI.md) ESP32 ister. ESP-12 kullanırken `python/ayarlar.ini` içinde `sensor_sayisi = 1` yazın.
+
 > Kod NodeMCU ve Wemos D1 mini için hatasız derlendi. **Gerçek kartta henüz denenmedi.**
 
 ## 1. Kart uygun mu?
@@ -23,13 +25,13 @@ USB çıkıkken takın. Soldaki uçlar kartın üstünde yazan yazılardır.
 | 5V ucu (yukarıdaki tablo) | kırmızı hat | HC-SR04 VCC |
 | GND | mavi hat | Bütün GND uçları |
 | 3V3 | a5 | Jiroskop ve kızılötesi VCC |
-| D2 | a14 | Jiroskop SDA |
-| D1 | a16 | Jiroskop SCL |
-| D7 | a12 | Kızılötesi OUT |
-| D5 | a10 | HC-SR04 TRIG |
-| D6 | a25 | HC-SR04 ECHO, dirençlerden sonra |
+| D2 | a9 | Jiroskop SDA |
+| D1 | a11 | Jiroskop SCL |
+| D7 | a13 | Kızılötesi OUT |
+| D5 | a31 | HC-SR04 TRIG |
+| D6 | a38 | HC-SR04 ECHO, dirençlerden sonra |
 
-- Sensör kabloları ve iki direnç yerinde kalır (1 kΩ: c20-c25, 2 kΩ: d25-d30). Dirençler bu kartta da **şart**.
+- Sensör tarafı donanım planındaki [güç hatları](DONANIM_PLANI.md#5-breadboard-ve-güç-hatları), jiroskop, kızılötesi ve **sağ** ses sensörü adımlarıyla aynıdır. İki direnç (1 kΩ: c33-c38, 2 kΩ: d38-d43) bu kartta da **şart**.
 - D0, D3, D4 ve D8 boş kalsın. D3, D4 ve D8'e takılan parça kartın açılmasını engelleyebilir.
 - Kızılötesi ve jiroskop 3V3'e bağlanır, 5V'a değil.
 
@@ -50,7 +52,7 @@ USB çıkıkken takın. Soldaki uçlar kartın üstünde yazan yazılardır.
 3. Seri Port Ekranı'nı kapatın, `gomulu-yazilim/sisli_yol_esp12` kodunu yükleyin. 3 saniye dokunmayın. Mavi ışık sürekli yanınca hazırdır.
 4. Laptopu `SisliYol` ağına bağlayın (şifre `sisliyol26`), `python/2_canli_harita.bat` dosyasını açın.
 
-Kod yüklendikten sonra veri kablosu gerekmez: kart powerbank'ten beslenir, veriler kablosuz gelir. Gerisi [yapım rehberindeki](KY032_REHBERI.md) gibidir.
+Kod yüklendikten sonra veri kablosu gerekmez: kart powerbank'ten beslenir, veriler kablosuz gelir. Gerisi [tek ses sensörlü rehberdeki](KY032_REHBERI.md) gibidir.
 
 ## 5. Port görünmüyorsa
 
