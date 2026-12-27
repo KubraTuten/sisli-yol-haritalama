@@ -1,6 +1,6 @@
 # Yapım rehberi: iki sensör, iki tur, elle itme
 
-Montajdan birleşik haritaya kadar tek akış. Bir adım çalışmadan sonrakine geçmeyin. Malzeme listesi, sis yöntemleri ve jüri notları için [ana rehbere](CUMARTESI_REHBERI.md) bakın.
+Montajdan birleşik haritaya kadar tek akış. Bir adım çalışmadan sonrakine geçmeyin.
 
 - **KY-032** hep öndedir. Yalnızca "engel var" ya da "engel algılanmadı" der, mesafe ölçmez. Sesli uyarıyı verir.
 - **HC-SR04** 1. turda sağda, 2. turda soldadır. Duvar mesafesini ölçer. İki tur sonra tek haritada birleşir.

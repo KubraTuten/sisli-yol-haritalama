@@ -20,7 +20,7 @@ Donanım çalışması şimdilik bekliyor, kodlar ve rehberler duruyor.
 | Sensör | Kod, önde bir KY-032 (engel uyarısı) ve bir HC-SR04 (önce sağda, sonra solda iki tur) için ayarlı. Ayrıntı: [yapım rehberi](donanim/KY032_REHBERI.md) |
 | ESP32 kodu | Yazıldı, hatasız derlendi. **Gerçek kartta çalıştırılmadı.** |
 | Python harita programı | Sanal arabayla uçtan uca çalıştı. **Gerçek veriyle ve Windows'ta denenmedi.** |
-| Bağlantı şeması, montaj ve test rehberi | Yazıldı, cumartesi uygulanacak. |
+| Bağlantı şeması ve yapım rehberi | Yazıldı, donanım çalışması başlayınca uygulanacak. |
 | Kalibrasyon değerleri | `python/ayarlar.ini` içindeki sayılar tahmin, ölçülecek. |
 
 ## Python programını donanımsız deneme
@@ -40,7 +40,7 @@ Sanal araba kendi kendine yola çıkar, virajı döner ve engelin önünde durur
 | pySerial | ESP32 kabloyla bağlıyken veri okuma |
 | UDP (kablosuz ağ) | Ölçümlerin karttan bilgisayara gönderilmesi |
 | Arduino C++ | ESP32 ve [ESP-12 (ESP8266)](donanim/ESP12_REHBERI.md) kart kodları |
-| HC-SR04, KY-032, MPU6050 | Mesafe, engel ve dönüş ölçümü. Kurulum: [yapım rehberi](donanim/KY032_REHBERI.md), [cumartesi rehberi](donanim/CUMARTESI_REHBERI.md) |
+| HC-SR04, KY-032, MPU6050 | Mesafe, engel ve dönüş ölçümü. Kurulum: [yapım rehberi](donanim/KY032_REHBERI.md) |
 | Gazebo ve ROS 2 | Üç boyutlu simülasyon. **Hazırlanıyor**, henüz depoda yok. |
 
 Donanım bölümü şimdilik bekliyor, gerçek kartta denenmedi.
