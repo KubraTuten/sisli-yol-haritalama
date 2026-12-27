@@ -1,5 +1,7 @@
 # Cumartesi rehberi: montaj, kalibrasyon, test
 
+> **Güncel düzen için [yapım rehberine](KY032_REHBERI.md) bakın:** önde KY-032, yanda bir HC-SR04, iki tur. Kod o düzene ayarlıdır. Bu dosyadaki bağlantı ve kalibrasyon bölümleri üç HC-SR04 içindir.
+
 Yazılım hazır, ama gerçek donanımda hiç denenmedi. Bu yüzden adımları sırayla yapın ve bir adım çalışmadan sonrakine geçmeyin. Cumartesi normalde yalnızca `python/ayarlar.ini` içindeki sayılar değişir.
 
 Sıra: malzeme → montaj → bağlantı testi → ana kod → pist → itme provası → kalibrasyon → sissiz tur ve video → sis → testler.
@@ -230,7 +232,7 @@ Sonuç tablosuna yalnızca gerçek ölçümleri yazın. Benzetim sonuçları tes
 | Harita ters yöne dönüyor | `ayarlar.ini` içinde `yon` değerinin işaretini değiştirin |
 | "VERİ YOK" | Laptop SisliYol ağında mı? Güvenlik duvarı izin sorarsa izin verin. Olmazsa kablo |
 | Powerbank kendiliğinden kapanıyor | Uzun USB kablosuyla laptoptan besleyin |
-| Yalnızca 2 sensör var | Ön ve sağ takın. `ayarlar.ini`: `sol_sensor_var = hayir`. `sisli_yol.ino`: `SENSOR_SAYISI = 2` |
+| 2 ya da 3 HC-SR04 var, KY-032 yok | `sisli_yol.ino`: `KIZILOTESI_VAR = false` ve `SENSOR_SAYISI` 2 (ön ve sağ) ya da 3. `ayarlar.ini`: `sensor_sayisi` aynı sayı. `baglanti_testi.ino` içinde de aynısını yapın |
 | Virajdan sonraki duvar kaymış | Hız yanlış. Tur süresi düzeltmesini yapın (bölüm 6) |
 | Sisli turda mesafeler oynuyor | Sisi azaltın, sensörleri silin. Olmazsa yöntem 3'e geçin |
 | Harita bükülüyor | Arabayı durdurun, **K** tuşuna basın, 2 saniye oynatmayın |

@@ -1,15 +1,24 @@
 /*
   BAĞLANTI TESTİ - montajdan sonra ilk bu kod yüklenir.
   Arduino IDE > Araçlar > Seri Port Ekranı, hız 115200.
-  Her sensörün önüne elinizi koyun; yalnızca o sensörün sayısı değişmeli.
+  Her takılı sensörün önüne elinizi koyun; yalnızca o sensörün sayısı değişmeli.
+  KY-032: elinizi yaklaştırınca ENGEL VAR, çekince yol acik yazmalı. Yazmıyorsa karttaki
+  ayar vidalarını çevirin. Yüzde, son ölçümlerin kaçında engel görüldüğüdür.
   Pin numaraları sisli_yol.ino ile aynıdır.
 */
 #include <Arduino.h>
 #include <Wire.h>
 
+const bool KIZILOTESI_VAR = true;        // önde KY-032 var mı
+const int KIZILOTESI_PINI = 34;          // KY-032 OUT (S). KY-032'nin + ucu 3V3'e bağlanır, 5V'a değil
+const int SENSOR_SAYISI = 1;             // HC-SR04 sayısı. 0: yok, 1: yalnızca sağda (26 ve 35)
 const char* AD[]       = {"ON", "SAG", "SOL"};
 const int TETIK_PINI[] = {25, 26, 27};
 const int YANKI_PINI[] = {34, 35, 32};   // DİKKAT: yankı hattında gerilim bölücü olmalı
+
+bool takili(int i) {
+  return SENSOR_SAYISI == 1 ? i == 1 : i < SENSOR_SAYISI;
+}
 
 int mpuAra() {
   const int adaylar[] = {0x68, 0x69};
@@ -37,16 +46,27 @@ float donmeOku(int adres) {
 void setup() {
   Serial.begin(115200);
   for (int i = 0; i < 3; i++) {
+    if (!takili(i)) continue;
     pinMode(TETIK_PINI[i], OUTPUT);
     digitalWrite(TETIK_PINI[i], LOW);
     pinMode(YANKI_PINI[i], INPUT);
   }
+  if (KIZILOTESI_VAR) pinMode(KIZILOTESI_PINI, INPUT);
   Wire.begin(21, 22);
   Serial.println("\nBaglanti testi basladi");
 }
 
 void loop() {
+  if (KIZILOTESI_VAR) {
+    int engel = 0;
+    for (int i = 0; i < 100; i++) {
+      if (digitalRead(KIZILOTESI_PINI) == LOW) engel++;
+      delay(1);
+    }
+    Serial.printf("KY-032: %s (%%%d)   ", engel >= 25 ? "ENGEL VAR" : "yol acik ", engel);
+  }
   for (int i = 0; i < 3; i++) {
+    if (!takili(i)) continue;
     digitalWrite(TETIK_PINI[i], HIGH);
     delayMicroseconds(12);
     digitalWrite(TETIK_PINI[i], LOW);

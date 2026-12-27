@@ -35,6 +35,9 @@ class Ayarlar:
                 raise AyarHatasi(f"ayarlar.ini: [{bolum}] {ad} {en_az} değerinden büyük olmalı")
             return deger
 
+        self.sensor_sayisi = sayi("sensor", "sensor_sayisi")
+        if self.sensor_sayisi not in (0, 1, 2, 3):
+            raise AyarHatasi("ayarlar.ini: [sensor] sensor_sayisi 0, 1, 2 ya da 3 olmalı")
         self.hiz = sayi("araba", "hiz_cm_s", 0)
         self.yan_uzaklik = sayi("araba", "yan_sensor_uzakligi_cm")
         self.yan_ileri = sayi("araba", "yan_sensor_ileri_cm")
@@ -43,7 +46,6 @@ class Ayarlar:
         self.jiro_olcek = sayi("jiroskop", "olcek", 0)
         self.duzeltme = [sayi("mesafe_duzeltme", a) for a in ("on_cm", "sag_cm", "sol_cm")]
         self.pist_genislik = sayi("pist", "genislik_cm", 0)
-        self.sol_var = al("pist", "sol_sensor_var").lower() in ("evet", "1", "var", "true")
         self.yan_en_fazla = sayi("pist", "yan_en_fazla_cm", 0)
         self.uyari_esik = sayi("uyari", "esik_cm", 0)
         self.tepki = sayi("guvenli_hiz", "tepki_suresi_s", 0)
@@ -52,6 +54,19 @@ class Ayarlar:
         self.adres = al("baglanti", "adres")
         self.kapi = int(sayi("baglanti", "kapi", 0))
         self.seri_port = al("baglanti", "seri_port")
+
+    @property
+    def duvar_var(self):
+        """Yan duvarları ölçen bir mesafe sensörü var mı?"""
+        return self.sensor_sayisi > 0
+
+    @property
+    def tek_sensor(self):
+        return self.sensor_sayisi == 1
+
+    @property
+    def sol_var(self):
+        return self.sensor_sayisi == 3
 
 
 def deger_yaz(ad, deger, yol=VARSAYILAN_YOL):

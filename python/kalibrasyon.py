@@ -54,8 +54,11 @@ def kaydet_sor(ad, deger):
 
 
 class Kalibrasyon:
-    def __init__(self, kaynak):
+    def __init__(self, kaynak, ayar):
         self.kaynak = kaynak
+        self.tek = ayar.tek_sensor
+        self.takili = {0: (), 1: (SAG,), 2: (ON, SAG), 3: (ON, SAG, SOL)}[ayar.sensor_sayisi]
+        self.on = SAG if self.tek else ON     # tek sensör öne çevrilse de SAG kanalından gelir
 
     def topla(self, saniye, bitir=None):
         """Belirtilen süre boyunca gelen paketleri toplar."""
@@ -79,14 +82,21 @@ class Kalibrasyon:
             if not paketler:
                 return
             p = paketler[-1]
-            print("   ".join(f"{ADLAR[i]}: {'yankı yok' if p.mesafe[i] < 0 else f'{p.mesafe[i]:.1f} cm'}"
-                             for i in (ON, SAG, SOL)) + f"   açı: {p.aci:.1f}°   jiroskop durumu: {p.durum}")
+            print("   ".join(f"{'sensör' if self.tek else ADLAR[i]}: {'yankı yok' if p.mesafe[i] < 0 else f'{p.mesafe[i]:.1f} cm'}"
+                             for i in self.takili) + ("" if p.kizilotesi < 0 else f"   KY-032: {'ENGEL' if p.kizilotesi else 'yol açık'}")
+                  + f"   açı: {p.aci:.1f}°   jiroskop durumu: {p.durum}")
 
     def mesafe(self):
-        secim = input("Hangi sensör? 1 ön, 2 sağ, 3 sol: ").strip()
-        if secim not in ("1", "2", "3"):
+        if not self.takili:
+            print("HC-SR04 yok. KY-032 mesafe ölçmez, bu adımı atlayın.")
             return
-        s = int(secim) - 1
+        if self.tek:
+            s = SAG
+        else:
+            secim = input("Hangi sensör? 1 ön, 2 sağ, 3 sol: ").strip()
+            if secim not in [str(i + 1) for i in self.takili]:
+                return
+            s = int(secim) - 1
         farklar = []
         for _ in range(3):
             gercek = sayi_sor("Düz bir kartonu sensörün tam karşısına koyun. Cetvelle mesafe (cm, bitirmek için boş): ")
@@ -124,6 +134,11 @@ class Kalibrasyon:
         kaydet_sor("olcek", round(90 / abs(aci), 3))
 
     def hiz_sensorle(self):
+        if not self.takili:
+            print("HC-SR04 yok. Hız için 5. seçimi (kronometre) kullanın.")
+            return
+        if self.tek:
+            print("Tek sensörü önce arabanın ÖNÜNE taşıyın, kablosunu değiştirmeyin.")
         print("Arabayı bir duvardan yaklaşık 150 cm uzağa, duvara dik bakacak şekilde koyun.\n"
               "Araba duvara doğru gider. Duvara 20 cm kala elinizle durdurun.")
         hizlar = []
@@ -132,10 +147,10 @@ class Kalibrasyon:
                 break
 
             def yaklasti(paketler):
-                on = [p.mesafe[ON] for p in paketler if p.yeni == ON][-3:]
+                on = [p.mesafe[self.on] for p in paketler if p.yeni == self.on][-3:]
                 return len(on) == 3 and all(0 <= d < 25 for d in on)
-            olcum = [(p.ms / 1000, p.mesafe[ON]) for p in self.topla(20, yaklasti)
-                     if p.yeni == ON and p.mesafe[ON] >= 0]
+            olcum = [(p.ms / 1000, p.mesafe[self.on]) for p in self.topla(20, yaklasti)
+                     if p.yeni == self.on and p.mesafe[self.on] >= 0]
             hiz = hiz_hesapla(olcum)
             if hiz is None:
                 print("Hız hesaplanamadı. Duvar düz mü, araba duvara dik mi gidiyor?")
@@ -177,11 +192,11 @@ def main():
     except AyarHatasi as hata:
         raise SystemExit(str(hata))
     kaynak = SeriKaynak(ayar.seri_port) if secim.seri else KablosuzKaynak(ayar.adres, ayar.kapi)
-    k = Kalibrasyon(kaynak)
+    k = Kalibrasyon(kaynak, ayar)
     isler = {"1": k.izle, "2": k.mesafe, "3": k.jiroskop, "4": k.hiz_sensorle, "5": k.hiz_kronometre}
     while True:
         secilen = input("\n1 Sensörleri izle\n2 Mesafe sensörünü cetvelle karşılaştır\n3 Jiroskop: 90 derece testi\n"
-                        "4 Hız: ön sensörle otomatik\n5 Hız: kronometreyle\n0 Çıkış\nSeçim: ").strip()
+                        "4 Hız: öne bakan sensörle otomatik\n5 Hız: kronometreyle\n0 Çıkış\nSeçim: ").strip()
         if secilen == "0":
             kaynak.kapat()
             return

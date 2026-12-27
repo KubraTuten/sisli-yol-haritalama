@@ -12,7 +12,8 @@ sys.path[:0] = [str(KOK / "python"), str(KOK / "test")]
 from ayar import Ayarlar, VARSAYILAN_YOL, deger_yaz
 from baglanti import KablosuzKaynak, KayitKaynagi, kayit_suresi
 from benzetim import BenzetimSunucusu, SanalAraba, kontrol_noktalari
-from cekirdek import ON, SAG, SOL, Sistem, guvenli_hiz, paket_oku, paket_yaz
+from birlestir import birlestir, hizi_duzelt, turlari_oku
+from cekirdek import ON, SAG, SOL, YER_OLAYI, Sistem, denetim, guvenli_hiz, paket_oku, paket_yaz
 from kalibrasyon import hiz_hesapla
 from olcum_karsilastir import duvara_uzaklik
 
@@ -22,7 +23,7 @@ def ayarlar():
     a = Ayarlar()
     a.hiz, a.yan_uzaklik, a.yan_ileri, a.on_ileri = 25, 5, 0, 10
     a.jiro_yon, a.jiro_olcek, a.duzeltme = 1, 1.0, [0, 0, 0]
-    a.pist_genislik, a.sol_var, a.yan_en_fazla, a.uyari_esik = 40, True, 60, 30
+    a.pist_genislik, a.sensor_sayisi, a.yan_en_fazla, a.uyari_esik = 40, 3, 60, 30
     a.tepki, a.yavaslama, a.en_uzun_algilama = 0.3, 0.5, 100
     return a
 
@@ -52,6 +53,9 @@ class Testler(unittest.TestCase):
         satir = paket_yaz(7, 1234, SAG, [12.3, -1, 45.6], 89.5, -3.2, 1)
         p = paket_oku(satir + "\r\n")
         self.assertEqual((p.no, p.ms, p.yeni, p.mesafe, p.aci), (7, 1234, SAG, (12.3, -1, 45.6), 89.5))
+        self.assertEqual(p.kizilotesi, -1)
+        eski = "SIS,1,60,0,90.0,-1.0,-1.0,0.00,0.00,1"      # KY-032'den önceki kayıtlar da okunur
+        self.assertEqual(paket_oku(f"{eski}*{denetim(eski):02X}").kizilotesi, -1)
         self.assertIsNone(paket_oku(satir.replace("12.3", "12.4")))
         for bozuk in ("", "SIS,", "SIS,*", "ets Jul 29 2019", satir[:20]):
             self.assertIsNone(paket_oku(bozuk))
@@ -110,10 +114,104 @@ class Testler(unittest.TestCase):
 
     def test_iki_sensor(self):
         a = ayarlar()
-        a.sol_var = False
+        a.sensor_sayisi = 2
         s = tur(a)
         self.assertGreater(len(s.duvar[SOL]), 10)
         self.assertGreaterEqual(uygun_nokta(s), 8)
+
+    def test_tek_sensor_harita(self):
+        """Sensör sağdayken iki duvar da çizilir, ön için hiçbir şey söylenmez."""
+        for tohum in range(10):
+            a = ayarlar()
+            a.sensor_sayisi = 1
+            s = tur(a, tohum=tohum)
+            self.assertGreaterEqual(uygun_nokta(s), 8)
+            self.assertEqual(s.engel_sayisi, 1)      # yalnızca sondaki engelde, KY-032'den
+            self.assertFalse(s.on_olculuyor)
+
+    def test_tek_sensor_uyari(self):
+        """Sensör öne taşınınca engel uyarısı çalar, duvar eklenmez; yana dönünce susar."""
+        a = ayarlar()
+        a.sensor_sayisi = 1
+        araba, s = SanalAraba(a, yanlis_orani=0, kayip_orani=0), Sistem(a)
+        araba.komut("ONDE")
+        s.sensor_yeri(ON, 0)
+        s.basla(0)
+        for _ in range(20):
+            s.satir_isle(araba.sonraki()[0], araba.t)
+        self.assertTrue(s.on_olculuyor)
+        self.assertFalse(s.uyari)
+        araba.engel_konumu, giris = araba.s + a.on_ileri + 20, araba.t
+        while not s.uyari and araba.t < giris + 2:
+            s.satir_isle(araba.sonraki()[0], araba.t)
+        self.assertLessEqual(araba.t - giris, 0.45)
+        self.assertAlmostEqual(s.on_mesafe, 20, delta=2)
+        self.assertEqual(s.duvar, {SAG: [], SOL: []})
+        s.sensor_yeri(SAG, araba.t)
+        self.assertFalse(s.uyari or s.on_olculuyor)
+
+    def test_iki_tur_birlesir(self):
+        """Tek kayıtta iki tur: biri sağda, biri solda, hızları farklı. Yalnızca ölçülen duvarlar birleşir."""
+        for tohum in range(6):
+            a = ayarlar()
+            a.sensor_sayisi = 1
+            with tempfile.TemporaryDirectory() as k:
+                yol = Path(k) / "tur.csv"
+                yollar = []
+                with open(yol, "w", encoding="utf-8") as dosya:
+                    s = Sistem(a, dosya)
+                    araba = SanalAraba(a, tohum=tohum)
+                    for yer, hiz in ((SAG, 22.0), (SOL, 28.0)):
+                        araba.gercek_hiz = hiz
+                        s.sensor_yeri(yer, araba.t)          # ekrandaki sıra: O, R, BOŞLUK
+                        araba.komut(YER_OLAYI[yer])
+                        self.assertEqual(s.yeni_tur_gerekli, yer == SOL)
+                        s.sifirla(araba.t)
+                        araba.komut("SIFIRLA")
+                        self.assertFalse(s.yeni_tur_gerekli)
+                        for i in range(2000):
+                            if i == 20:
+                                araba.komut("BASLA")
+                                s.basla(araba.t)
+                            satir, bilgi = araba.sonraki()
+                            if satir:
+                                s.satir_isle(satir, araba.t)
+                            if bilgi:
+                                s.dur(araba.t)
+                                break
+                        yollar.append(araba.s)
+                turlar = turlari_oku(yol, a)
+                self.assertEqual([t.taraf for t in turlar], [SAG, SOL])
+                duzeltilmis = [hizi_duzelt(t, y, a) for t, y in zip(turlar, yollar)]
+            for (_, hiz), gercek in zip(duzeltilmis, (22, 28)):
+                self.assertAlmostEqual(hiz, gercek, delta=1)
+            harita = birlestir(duzeltilmis[0][0], duzeltilmis[1][0], a)
+            self.assertGreaterEqual(uygun_nokta(harita), 8)
+            # Sağ duvar turunda hesaplanan sol duvar birleşik haritaya girmemeli
+            self.assertEqual(harita.duvar[SOL], duzeltilmis[1][0].duvar)
+
+    def test_yalniz_kizilotesi(self):
+        """Yalnızca KY-032 ve jiroskop: yol çizilir, duvar ve santimetre uydurulmaz, uyarı çalar."""
+        for tohum in range(10):
+            a = ayarlar()
+            a.sensor_sayisi = 0
+            s = tur(a, tohum=tohum)
+            self.assertEqual(s.duvar, {SAG: [], SOL: []})
+            self.assertIsNone(s.on_mesafe)
+            self.assertFalse(s.on_olculuyor)
+            self.assertTrue(s.uyari)
+            self.assertEqual(s.engel_sayisi, 1)      # virajda boş yere çalmaz
+            self.assertLess(abs(s.donus - 90), 15)
+            self.assertGreater(len(s.iz), 100)
+
+    def test_kizilotesi_titreme(self):
+        """Tek paketlik titreme uyarıyı ne açar ne kapatır."""
+        s = Sistem(ayarlar())
+        durumlar = []
+        for no, k in enumerate([0, 1, 0, 1, 1, 0, 1, 0, 0, 0], 1):
+            s.satir_isle(paket_yaz(no, no * 60, -1, [-1, -1, -1], 0, 0, 1, k), no * 0.06)
+            durumlar.append(s.uyari)
+        self.assertEqual(durumlar, [False] * 4 + [True] * 5 + [False])
 
     def test_virajda_uyari_calmaz(self):
         """Önerilen pistte uyarı yalnızca sondaki engelde çalmalı."""

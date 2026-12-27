@@ -4,10 +4,11 @@ Ses dalgalı mesafe sensörleri ve jiroskop taşıyan oyuncak araba, pistin kuş
 
 ![Ekran görüntüsü, sanal verilerle](test/benzetim_ekrani.png)
 
-## Şu anki durum (23 Aralık 2026)
+## Şu anki durum (27 Aralık 2026)
 
 | Parça | Durum |
 |---|---|
+| Sensör | Kod, önde bir KY-032 (engel uyarısı) ve bir HC-SR04 (önce sağda, sonra solda iki tur) için ayarlı. Ayrıntı: [yapım rehberi](donanim/KY032_REHBERI.md) |
 | ESP32 kodu | Yazıldı, hatasız derlendi. **Gerçek kartta çalıştırılmadı.** |
 | Python harita programı | Sanal arabayla uçtan uca çalıştı. **Gerçek veriyle ve Windows'ta denenmedi.** |
 | Bağlantı şeması, montaj ve test rehberi | Yazıldı, cumartesi uygulanacak. |

@@ -10,7 +10,7 @@ import socket
 import threading
 import time
 
-from cekirdek import ON, SAG, SOL, paket_yaz
+from cekirdek import OLAY_YERI, ON, SAG, SOL, paket_yaz
 
 DUZ1, YARICAP, DUZ2, PIST_GENISLIK = 50.0, 50.0, 90.0, 40.0
 VIRAJ_BOYU = YARICAP * math.pi / 2
@@ -48,7 +48,8 @@ def kontrol_noktalari():
 
 class SanalAraba:
     PAKET_ARASI = 0.06
-    SIRA = (ON, SAG, ON, SOL)
+    KIZILOTESI_CM = 20      # sanal KY-032'nin engeli gördüğü uzaklık (gerçekte vidayla ayarlanır)
+    SIRA = {0: (-1,), 1: (SAG,), 2: (ON, SAG), 3: (ON, SAG, ON, SOL)}
 
     def __init__(self, ayar, tohum=1, hiz_hatasi=0.03, kayip_orani=0.02, yanlis_orani=0.03):
         self.ayar = ayar
@@ -59,6 +60,7 @@ class SanalAraba:
         d = duvarlar()
         self._duvar_parcalari = [p for t in d.values() for p in zip(t, t[1:])]
         self.engel_konumu = ENGEL_YERI
+        self.yer = SAG                              # tek HC-SR04'ün yeri
         self.t, self.no, self.adim = 0.0, 0, 0
         self.mesafe = [-1.0, -1.0, -1.0]
         self.kayma_toplami = 0.0
@@ -115,9 +117,14 @@ class SanalAraba:
         """60 milisaniye ilerler. (satır, bilgi) döner; satır None ise paket yolda kayboldu."""
         self.t += self.PAKET_ARASI
         self.no += 1
-        sensor = self.SIRA[self.adim % 4]
+        sira = self.SIRA[self.ayar.sensor_sayisi]
+        sensor = sira[self.adim % len(sira)]
         self.adim += 1
-        self.mesafe[sensor] = self.olc(sensor)
+        if sensor >= 0:
+            self.mesafe[sensor] = self.olc(self.yer if self.ayar.tek_sensor else sensor)
+        kizilotesi = -1
+        if self.ayar.sensor_sayisi <= 1:
+            kizilotesi = int(0 <= self.olc(ON) < self.KIZILOTESI_CM)
         bilgi = None
         if self.hareket:
             yol = self.gercek_hiz * (1 + self.r.gauss(0, 0.05)) * self.PAKET_ARASI
@@ -131,7 +138,7 @@ class SanalAraba:
         aci = (yon - 90 + self.kayma_toplami) * self.ayar.jiro_yon / self.ayar.jiro_olcek
         donme = (yon - self.yon_onceki) / self.PAKET_ARASI * self.ayar.jiro_yon
         self.yon_onceki = yon
-        satir = paket_yaz(self.no, int(self.t * 1000), sensor, self.mesafe, aci, donme, 1)
+        satir = paket_yaz(self.no, int(self.t * 1000), sensor, self.mesafe, aci, donme, 1, kizilotesi)
         return (None if self.r.random() < self.kayip_orani else satir), bilgi
 
     def komut(self, metin):
@@ -140,7 +147,11 @@ class SanalAraba:
         elif metin.startswith("DUR"):
             self.hareket = False
         elif metin.startswith("SIFIRLA"):
+            # Gerçekte araba R'ye basılmadan önce başa konur. Jiroskop açısı sıçramasın diye fark eklenir.
+            self.kayma_toplami += self.konum()[2] - 90
             self.basa_al()
+        elif metin.strip() in OLAY_YERI:
+            self.yer = OLAY_YERI[metin.strip()]
 
 
 class BenzetimSunucusu:

@@ -2,8 +2,10 @@
   SİSLİ HAVADA YOL HARİTALANDIRMA - ESP32 ana kodu
 
   Ne yapar?
-  1. Üç HC-SR04 mesafe sensörünü sırayla tetikler (aralarında 60 milisaniye).
-     Sıra: ön, sağ, ön, sol. Ön sensör iki kat sık ölçer, çünkü uyarı ona bağlı.
+  1. Öndeki KY-032 kızılötesi sensörü okur. Bu sensör yalnızca "engel var / yok" der,
+     mesafe ölçmez.
+     HC-SR04 mesafe sensörü de varsa onları sırayla tetikler (aralarında 60 milisaniye).
+     Tek HC-SR04 sağ yana, GPIO 26 ve 35'e bağlanır.
   2. MPU6050 jiroskopundan dönme hızını okur, toplayarak dönüş açısını bulur.
   3. Her ölçümden sonra numaralı bir paket yollar (saniyede yaklaşık 16 paket).
      Paket hem kablosuz ağdan hem USB kablosundan gider. Kablo yedek yoldur.
@@ -11,12 +13,13 @@
   ESP32 kendi kablosuz ağını kurar. İnternet gerekmez.
 
   Paket biçimi (tek satır):
-  SIS,no,ms,yeni,on,sag,sol,aci,donme,durum*KK
+  SIS,no,ms,yeni,on,sag,sol,aci,donme,durum,kizilotesi*KK
     no     paket numarası             ms     açılıştan beri geçen milisaniye
-    yeni   bu pakette tazelenen sensör: 0 ön, 1 sağ, 2 sol
+    yeni   bu pakette tazelenen mesafe sensörü: 0 ön, 1 sağ, 2 sol, -1 yok
     on, sag, sol  santimetre, yankı yoksa -1
     aci    toplam dönüş açısı, derece donme  dönme hızı, derece/saniye
     durum  0 jiroskop yok, 1 hazır, 2 ölçü alıyor (araba durmalı), 3 ölçü alınırken araba kıpırdadı
+    kizilotesi  1 engel var, 0 engel algılanmadı, -1 sensör takılı değil
     KK     hata denetimi (yıldızdan önceki karakterlerin XOR değeri, onaltılık)
 
   Kütüphane kurmak gerekmez. Yalnızca "esp32 by Espressif Systems" kart paketi (3.x) gerekir.
@@ -32,7 +35,13 @@ const char* AG_SIFRE  = "sisliyol26";   // en az 8 karakter olmalı
 const int   AG_KANALI = 6;              // ortam kalabalıksa 1 ya da 11 deneyin
 const uint16_t KAPI   = 4210;
 
-const int SENSOR_SAYISI = 3;            // yalnızca ön ve sağ sensör varsa 2 yazın
+const bool KIZILOTESI_VAR = true;       // önde KY-032 takılı mı
+const int KIZILOTESI_PINI = 34;         // KY-032 OUT (S) ucu. KY-032'nin + ucu 3V3'e bağlanır, 5V'a değil
+const int KIZILOTESI_ESIK = 25;         // ölçümlerin en az yüzde kaçı "engel" derse engel sayılsın
+
+// HC-SR04 sayısı. 0: hiç yok, 1: yalnızca sağda (26 ve 35).
+// 2 (ön ve sağ) ve 3 (ön, sağ ve sol) için KIZILOTESI_VAR false olmalı, çünkü ön ECHO da 34'e bağlanır.
+const int SENSOR_SAYISI = 1;
 //                        ön  sağ sol
 const int TETIK_PINI[] = {25, 26, 27};
 const int YANKI_PINI[] = {34, 35, 32};  // DİKKAT: yankı hattında gerilim bölücü olmalı
@@ -45,6 +54,8 @@ const unsigned long SENSOR_ARASI_MS = 60;
 
 const unsigned long EN_UZUN_YANKI_US = 23500;  // yaklaşık 400 santimetre
 const float US_BASINA_CM = 0.0343f / 2.0f;     // ses hızı, gidiş ve dönüş
+
+static_assert(!(KIZILOTESI_VAR && SENSOR_SAYISI > 1), "KY-032 ile on HC-SR04 ayni pini kullanir");
 
 volatile uint32_t yankiBasi[3];
 volatile uint32_t yankiSuresi[3];
@@ -59,6 +70,8 @@ uint32_t paketNo = 0;
 int adim = 0;
 int etkinSensor = -1;          // tetiklenmiş, sonucu beklenen sensör
 unsigned long sonTetikMs = 0;
+int kizilotesi = -1;
+uint32_t kizilotesiToplam = 0, kizilotesiEngel = 0;
 
 int mpuAdresi = 0;
 int durum = 0;
@@ -91,11 +104,30 @@ void tetikle(int i) {
   digitalWrite(TETIK_PINI[i], LOW);
 }
 
+// Bağlı olmayan yankı girişleri rastgele değer verir, bu yüzden hiç dinlenmez.
+bool takili(int i) {
+  return SENSOR_SAYISI == 1 ? i == 1 : i < SENSOR_SAYISI;
+}
+
 float sonucuAl(int i) {
   if (!yankiBitti[i]) return -1;
   uint32_t sure = yankiSuresi[i];
   if (sure < 100 || sure > EN_UZUN_YANKI_US) return -1;
   return sure * US_BASINA_CM;
+}
+
+// ---------------------------------------------------------------- kızılötesi engel sensörü
+void kizilotesiyiIzle() {
+  if (!KIZILOTESI_VAR) return;
+  kizilotesiToplam++;
+  if (digitalRead(KIZILOTESI_PINI) == LOW) kizilotesiEngel++;   // KY-032 engel görünce 0 volt verir
+}
+
+// Çıkış titreyebilir. Tek okumaya değil, son 60 milisaniyedeki okumaların yüzdesine bakılır.
+void kizilotesiyiBitir() {
+  if (!KIZILOTESI_VAR || kizilotesiToplam == 0) return;
+  kizilotesi = kizilotesiEngel * 100 >= kizilotesiToplam * KIZILOTESI_ESIK ? 1 : 0;
+  kizilotesiToplam = kizilotesiEngel = 0;
 }
 
 // ---------------------------------------------------------------- jiroskop
@@ -186,9 +218,9 @@ void jiroskopuIsle() {
 // ---------------------------------------------------------------- iletişim
 void paketYolla(int yeni) {
   char govde[110];
-  int n = snprintf(govde, sizeof(govde), "SIS,%lu,%lu,%d,%.1f,%.1f,%.1f,%.2f,%.2f,%d",
+  int n = snprintf(govde, sizeof(govde), "SIS,%lu,%lu,%d,%.1f,%.1f,%.1f,%.2f,%.2f,%d,%d",
                    (unsigned long)++paketNo, millis(), yeni,
-                   mesafe[0], mesafe[1], mesafe[2], aci, donme, durum);
+                   mesafe[0], mesafe[1], mesafe[2], aci, donme, durum, kizilotesi);
   if (n <= 0 || n >= (int)sizeof(govde)) return;
   uint8_t denetim = 0;
   for (int i = 0; i < n; i++) denetim ^= (uint8_t)govde[i];
@@ -256,7 +288,9 @@ void gelenleriOku() {
 void setup() {
   Serial.begin(115200);
   pinMode(LED_PINI, OUTPUT);
-  for (int i = 0; i < SENSOR_SAYISI; i++) {
+  if (KIZILOTESI_VAR) pinMode(KIZILOTESI_PINI, INPUT);
+  for (int i = 0; i < 3; i++) {
+    if (!takili(i)) continue;
     pinMode(TETIK_PINI[i], OUTPUT);
     digitalWrite(TETIK_PINI[i], LOW);
     pinMode(YANKI_PINI[i], INPUT);
@@ -284,6 +318,7 @@ void setup() {
 void loop() {
   jiroskopuIsle();
   gelenleriOku();
+  kizilotesiyiIzle();
 
   if (millis() - sonTetikMs >= SENSOR_ARASI_MS) {
     int biten = etkinSensor;
@@ -291,12 +326,15 @@ void loop() {
 
     const int sira3[] = {0, 1, 0, 2};
     const int sira2[] = {0, 1};
-    etkinSensor = (SENSOR_SAYISI == 3) ? sira3[adim % 4] : sira2[adim % 2];
+    etkinSensor = (SENSOR_SAYISI == 0) ? -1
+                : (SENSOR_SAYISI == 1) ? 1
+                : (SENSOR_SAYISI == 2) ? sira2[adim % 2] : sira3[adim % 4];
     adim++;
     sonTetikMs = millis();
-    tetikle(etkinSensor);
+    if (etkinSensor >= 0) tetikle(etkinSensor);
 
-    if (biten >= 0) paketYolla(biten);
+    kizilotesiyiBitir();
+    if (biten >= 0 || SENSOR_SAYISI == 0) paketYolla(biten);
     // Işık: hazırsa sürekli yanar, sapma ölçülürken yanıp söner, jiroskop yoksa sönük
     digitalWrite(LED_PINI, durum == 1 || (durum >= 2 && (adim / 3) % 2));
   }
