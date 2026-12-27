@@ -115,21 +115,21 @@ Harita ekranını kapatıp `4_kalibrasyon.bat` dosyasını açın. Sonuçları `
 3. **Seçim 3, jiroskop:** Arabayı sola tam 90 derece çevirin.
 4. **Seçim 4, hız:** Arabayı düz duvara doğru 5 kez, gösterimdeki tempoyla itin (kumandalıysa kendisi gider). Hız kendiliğinden hesaplanır. Olmazsa seçim 5 ile kronometre kullanın.
 
-**En önemli ölçüm hızdır.** Benzetimde hız %3 yanlışken 30 turun hepsi "10 noktanın 8'i" hedefini tuttu. Hız %5 yanlışken turların üçte biri ile yarısı kaldı, %10 yanlışken hiçbiri tutmadı. Araba 25 cm/sn gidiyorsa %3 yalnızca 0,75 cm/sn demektir. Elle itmede bunu her turda tutturmak zordur, çözümü bölüm 6'daki tur süresi düzeltmesidir.
+**En önemli ölçüm hızdır.** Benzetimde hız %3 yanlışken 30 turun hepsi "10 noktanın 8'i" hedefini tuttu. Hız %5 yanlışken turların yaklaşık yarısı kaldı, %10 yanlışken hiçbiri tutmadı. Araba 25 cm/sn gidiyorsa %3 yalnızca 0,75 cm/sn demektir. Elle itmede bunu her turda tutturmak zordur, çözümü bölüm 6'daki tur süresi düzeltmesidir.
 
 ## 5. Pist
 
 ![Önerilen pist](../pist/onerilen_pist.png)
 
 Ölçüler öneridir, yazılım başka ölçülerle de çalışır. Üç kurala uyun:
-- **Viraj geniş olsun** (orta çizgi yarıçapı en az 40). Dar virajda ön sensör karşı duvarı 30 santimetreden yakın görür ve engel yokken uyarı çalar.
+- **Viraj geniş olsun** (orta çizgi yarıçapı 50). Dar virajda ön sensör karşı duvarı 30 santimetreden yakın görür ve engel yokken uyarı çalar.
 - **İlk düz yol kısa olsun.** Hız hatası yol uzadıkça büyür ve virajdan sonraki duvarları kaydırır.
 - Duvarlar düz ve sert karton olsun. Kumaş ve sünger sesi yutar.
 
 Zemine çizin:
 - Başlangıç çizgisi ve orta çizgi.
 - Orta çizgi boyunca her 25 santimetrede bir işaret (virajda şerit metreyi çizgi üzerinde bükün).
-- **Durma çizgisi:** başlangıçtan orta çizgi boyunca 185 cm. Araba burada durunca engele yaklaşık 15 cm kalır.
+- **Durma çizgisi:** başlangıçtan orta çizgi boyunca 193 cm. Araba burada durunca engele yaklaşık 15 cm kalır.
 
 ## 6. Araba nasıl itilir, bir tur nasıl yapılır
 
@@ -142,16 +142,16 @@ Uzaktan kumanda gerekmez. Üç kişi yeter: iten, laptopta tuşa basan, telefonl
 **Tur:**
 1. Arabanın ortasını (jiroskopun olduğu yer) başlangıç çizgisine koyun, araba düz ileri baksın. **R** tuşuna basın.
 2. "3, 2, 1, kalk" diye sayın. Araba kalkarken **BOŞLUK** tuşuna basın. Program hareketi kendisi anlamaz, yarım saniyelik gecikme haritayı yaklaşık 12 santimetre kaydırır.
-3. Arabanın ortası durma çizgisine gelince durun ve yine **BOŞLUK** tuşuna basın. Sağda hareket süresi görünür. Tam tempoda 185 cm yaklaşık 7,4 saniye sürer.
+3. Arabanın ortası durma çizgisine gelince durun ve yine **BOŞLUK** tuşuna basın. Sağda hareket süresi görünür. Tam tempoda 193 cm yaklaşık 7,7 saniye sürer.
 4. **H** tuşu haritayı dosyaya yazar. Her tur ayrıca `python/kayitlar` klasörüne kaydolur.
 
 **Tur süresi düzeltmesi:** Elle itince hız her turda biraz değişir. Gidilen yol bilindiği için gerçek hız süreden bulunur. `python` klasöründe komut satırını açıp yazın:
 
-`python harita.py --kayit kayitlar/DOSYA.csv --yol 185`
+`python harita.py --kayit kayitlar/DOSYA.csv --yol 193`
 
-Program hızı hesaplar (185 cm ÷ süre), turu yeniden oynatır, bitince **H** ile kaydedersiniz. 10 nokta testinde bu haritayı kullanın.
+Program hızı hesaplar (193 cm ÷ süre), turu yeniden oynatır, bitince **H** ile kaydedersiniz. 10 nokta testinde bu haritayı kullanın.
 
-Benzetimde elle itmeyi de denedik: hız tur içinde %10 oynarken düzeltmesiz 30 turun 25'i, düzeltmeyle 30'u hedefi tuttu. %20 oynarken düzeltmesiz 12'si, düzeltmeyle 28'i tuttu. Bunlar sanal sonuçtur.
+Benzetimde (viraj yarıçapı 45 cm iken) elle itmeyi de denedik: hız tur içinde %10 oynarken düzeltmesiz 30 turun 25'i, düzeltmeyle 30'u hedefi tuttu. %20 oynarken düzeltmesiz 12'si, düzeltmeyle 28'i tuttu. Bunlar sanal sonuçtur.
 
 Jüriye açıkça söyleyin: "Araba elle, sabit tempoda itiliyor. Test tablosundaki haritalarda hız, gidilen yol ve süreden hesaplandı." Haritayı cetvele uydurmak için rastgele hız seçmek ise testi geçersiz kılar.
 

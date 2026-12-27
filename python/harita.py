@@ -5,7 +5,7 @@
   python harita.py --seri                  USB kablosu (yedek)
   python harita.py --kayit DOSYA           eski bir turu yeniden oynat
   python harita.py --kayit DOSYA --hiz 23  aynı turu başka hız değeriyle çiz
-  python harita.py --kayit DOSYA --yol 185 hızı o turun süresinden bul (araba 185 cm gittiyse)
+  python harita.py --kayit DOSYA --yol 193 hızı o turun süresinden bul (araba 193 cm gittiyse)
 """
 import argparse
 import csv
@@ -45,6 +45,7 @@ class Ekran:
         self.mesaj, self.mesaj_bitis = "", 0
         self.kareler = []
         self.acik = True
+        self.son_bosluk = -10.0
 
         p = self.pencere = tk.Tk()
         p.title("Sisli havada yol haritalandırma")
@@ -227,6 +228,12 @@ class Ekran:
     def _tus(self, olay):
         # Türkçe klavyede büyük I ve İ de işaret tuşu sayılsın
         harf = {"I": "i", "İ": "i"}.get(olay.char, olay.char.lower())
+        if harf == " ":
+            # Tuş basılı kalınca klavye BOŞLUK'u tekrar tekrar yollar; 1 saniye içindeki tekrarlar sayılmaz
+            simdi, onceki = time.monotonic(), self.son_bosluk
+            self.son_bosluk = simdi
+            if simdi - onceki < 1:
+                return
         if harf in self.tuslar:
             self.tuslar[harf]()
 

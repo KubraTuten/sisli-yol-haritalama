@@ -12,7 +12,7 @@ import time
 
 from cekirdek import ON, SAG, SOL, paket_yaz
 
-DUZ1, YARICAP, DUZ2, PIST_GENISLIK = 50.0, 45.0, 90.0, 40.0
+DUZ1, YARICAP, DUZ2, PIST_GENISLIK = 50.0, 50.0, 90.0, 40.0
 VIRAJ_BOYU = YARICAP * math.pi / 2
 ENGEL_YERI = DUZ1 + VIRAJ_BOYU + DUZ2
 
