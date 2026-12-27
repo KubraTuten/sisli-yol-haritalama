@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sisli havada yol haritalandırma – simülasyon</title>
+<style>
+  :root {
+    --zemin: #0f1c2e; --panel: #182a42; --cizgi: #2c4362; --yazi: #eef4f8; --soluk: #a9bccc;
+    --yesil: #2ec4b6; --sari: #ffb703; --kirmizi: #e5383b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px;
+    background: var(--zemin); color: var(--yazi); font: 16px/1.4 "Segoe UI", system-ui, sans-serif;
+  }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+  h1 { font-size: 21px; margin: 0; }
+  .sanal { color: var(--sari); font-weight: 600; }
+  #serit {
+    min-height: 54px; padding: 8px 16px; border-radius: 8px; background: var(--panel);
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    font-size: 22px; font-weight: 600;
+  }
+  #serit.uyari { background: var(--kirmizi); color: #fff; font-size: 26px; font-weight: 700; }
+  #serit.bitti { background: #17635d; }
+  main { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; min-height: 300px; }
+  figure { margin: 0; display: flex; flex-direction: column; min-width: 0; }
+  figcaption { font-weight: 600; margin-bottom: 4px; }
+  .tuval { position: relative; flex: 1; min-height: 260px; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 8px; }
+  dl { margin: 0; display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; }
+  dl div { background: var(--panel); border-radius: 8px; padding: 6px 12px; min-width: 0; }
+  dt { color: var(--soluk); font-size: 14px; }
+  dd { margin: 0; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .varsayim { margin: 0; color: var(--soluk); font-size: 15px; }
+  dd.gordu { color: #ff8082; }
+  .kumanda { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  button, select {
+    font: inherit; color: var(--yazi); background: var(--panel); border: 1px solid var(--cizgi);
+    border-radius: 8px; padding: 8px 14px; min-height: 42px; cursor: pointer;
+  }
+  button:hover:not(:disabled), select:hover { border-color: var(--soluk); }
+  button:disabled { opacity: .45; cursor: default; }
+  :focus-visible { outline: 3px solid var(--sari); outline-offset: 2px; }
+  #basla { background: var(--yesil); border-color: var(--yesil); color: #06231f; font-weight: 700; min-width: 110px; }
+  label { display: flex; align-items: center; gap: 8px; }
+  #sis { width: 190px; accent-color: var(--sari); }
+  #sisYazi { min-width: 48px; font-variant-numeric: tabular-nums; }
+  input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--yesil); }
+  details { background: var(--panel); border-radius: 8px; padding: 8px 14px; }
+  summary { cursor: pointer; font-weight: 600; }
+  details ul { margin: 8px 0; padding-left: 20px; max-width: 110ch; }
+  @media (max-width: 800px) {
+    main { grid-template-columns: 1fr; }
+    dl { grid-template-columns: repeat(2, 1fr); }
+    #serit, #serit.uyari { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Sisli havada yol haritalandırma</h1>
+  <span class="sanal">SİMÜLASYON: araç, yol ve bütün ölçümler sanaldır</span>
+</header>
+
+<div id="serit" role="status"></div>
+
+<main>
+  <figure>
+    <figcaption>Sürücünün gördüğü</figcaption>
+    <div class="tuval"><canvas id="yol" role="img" aria-label="Sürücünün sis içinden gördüğü yol"></canvas></div>
+  </figure>
+  <figure>
+    <figcaption>Sensörlerin çizdiği harita</figcaption>
+    <div class="tuval"><canvas id="harita" role="img" aria-label="Sensör ölçümlerinden çizilen kuş bakışı harita"></canvas></div>
+  </figure>
+</main>
+
+<dl>
+  <div><dt>Görüş uzaklığı</dt><dd id="dGorus"></dd></div>
+  <div><dt>Ön sensör</dt><dd id="dOn"></dd></div>
+  <div><dt>Ön kızılötesi</dt><dd id="dKizil"></dd></div>
+  <div><dt>Sol sensör</dt><dd id="dSol"></dd></div>
+  <div><dt>Sağ sensör</dt><dd id="dSag"></dd></div>
+  <div><dt>Jiroskop</dt><dd id="dYon"></dd></div>
+  <div><dt>Araç hızı</dt><dd id="dHiz"></dd></div>
+  <div><dt>Güvenli hız</dt><dd id="dGuvenli"></dd></div>
+</dl>
+
+<div class="kumanda">
+  <button id="basla">Başlat</button>
+  <button id="bastan">Baştan</button>
+  <label>Yol <select id="yolSec"></select></label>
+  <label>Sis <input id="sis" type="range" min="0" max="100" value="0"><span id="sisYazi"></span></label>
+  <button id="engel">Önüne engel koy</button>
+  <label><input id="kizil" type="checkbox" checked> Kızılötesi sensör</label>
+  <label><input id="gercek" type="checkbox"> Gerçek yolu göster</label>
+  <label><input id="ses" type="checkbox" checked> Uyarı sesi</label>
+</div>
+
+<p class="varsayim"><b>Varsayım:</b> Sis arttıkça kızılötesi sensör engeli ancak çok yakından görür, ses sensörü ölçmeye devam eder. Gerçek siste denenmedi.</p>
+
+<details>
+  <summary>Ne hesaplanıyor, ne varsayım?</summary>
+  <ul>
+    <li><b>Hesaplanan:</b> Harita, gerçek yoldan kopyalanmaz. Üç sanal ses dalgalı mesafe sensörünün (ön, sağ, sol) ve sanal jiroskopun hatalı ölçümlerinden çizilir. Hesap yöntemi projenin Python programıyla aynıdır.</li>
+    <li><b>Eklenen hatalar (varsayım):</b> ölçüm oynaması 0,3 cm, yanlış yankı %3, kayıp paket %2, jiroskop kayması saniyede en çok 0,1 derece, araç hızında %3 hata. Gerçek sensörde ölçülmedi.</li>
+    <li><b>Sisin sensöre etkisi (varsayım):</b> En yoğun siste ses sensörünün ölçüm oynaması ve yanlış yankısı iki katına çıkarılır. Kızılötesi sensörün engeli gördüğü uzaklık 20 cm'den 4 cm'ye iner; bu sensör mesafe ölçmez, yalnızca engel var ya da yok der. Gerçek siste ölçüm yapılmadı.</li>
+    <li><b>Güvenli hız:</b> 0,3 saniye tepki süresi ve 0,5 m/s² yavaşlama kabul edilerek, öndeki engelden önce durulabilecek en yüksek hızdır. Araç uyarıdan sonra aynı değerlerle durur.</li>
+    <li><b>Bilinen sınır:</b> Ön sensör dar bir açıya baktığı için viraj içindeki engeli geç görebilir. Bu yüzden "Önüne engel koy" düğmesi engeli yolun ilerideki düz bölümüne koyar.</li>
+    <li>Uzunluklar masa üstü model ölçeğindedir: yol 40 cm genişliğinde, araç saniyede 25 cm gider.</li>
+  </ul>
+</details>
+
+<!-- HESAPLAR: ekrandan bağımsızdır. Sistem sınıfı python/cekirdek.py ile aynı mantıktadır. -->
+<script id="hesap">
+"use strict";
+const ON = 0, SAG = 1, SOL = 2;
+const RADYAN = Math.PI / 180;
+// python/ayarlar.ini ile aynı değerler
+const AYAR = {
+  hiz: 25, yanUzaklik: 5, yanIleri: 0, onIleri: 10, yanEnFazla: 60,
+  uyariEsik: 30, tepki: 0.3, yavaslama: 0.5, enUzunAlgilama: 100,
+};
+const KIZILOTESI_CM = 20;                 // açık havada engeli gördüğü uzaklık; gerçekte vidayla ayarlanır
+const YARI_GENISLIK = 20, ENGEL_YARI = 15, PAKET_ARASI = 0.06, ADIM = 0.01;
+
+// ["duz", uzunluk] ya da ["viraj", yarıçap, açı]; artı açı sola dönüştür
+const YOLLAR = {
+  "Tek viraj": [["duz", 120], ["viraj", 60, 90], ["duz", 150]],
+  "S virajı": [["duz", 60], ["viraj", 60, -90], ["duz", 50], ["viraj", 70, 60], ["duz", 140]],
+  "Dağ yolu": [["duz", 60], ["viraj", 60, -90], ["duz", 60], ["viraj", 70, 60], ["duz", 40], ["viraj", 60, -100], ["duz", 50], ["viraj", 60, 50], ["duz", 140]],
+};
+
+function ortanca(d) {
+  const s = [...d].sort((a, b) => a - b), n = s.length;
+  return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2;
+}
+
+function guvenliHiz(cm) {                 // v = a × ( √(t² + 2d / a) − t ), sonuç cm/saniye
+  const d = Math.max(cm, 0) / 100, a = AYAR.yavaslama, t = AYAR.tepki;
+  return 100 * a * (Math.sqrt(t * t + 2 * d / a) - t);
+}
+
+function rastgele(tohum) {                // aynı tohum hep aynı turu verir
+  let a = tohum >>> 0;
+  const r = () => {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  r.arasi = (x, y) => x + (y - x) * r();
+  r.normal = (s) => s * Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
+  return r;
+}
+
+class Yol {
+  constructor(parcalar) {
+    this.parcalar = [];
+    let s = 0, x = 0, y = 0, yon = 90;
+    for (const [tur, a, aci] of parcalar) {
+      const boy = tur === "duz" ? a : a * Math.abs(aci) * RADYAN;
+      const p = { s, x, y, yon, boy, egrilik: tur === "duz" ? 0 : Math.sign(aci) / a };
+      this.parcalar.push(p);
+      ({ x, y, yon } = this._ilerle(p, boy));
+      s += boy;
+    }
+    this.boy = s;
+    this.duvar = { [SAG]: [], [SOL]: [] };
+    for (let i = -20; i <= s + 150; i += 2) {
+      this.duvar[SAG].push(this.yana(i, YARI_GENISLIK));
+      this.duvar[SOL].push(this.yana(i, -YARI_GENISLIK));
+    }
+  }
+  _ilerle(p, d) {
+    if (!p.egrilik) return { x: p.x + d * Math.cos(p.yon * RADYAN), y: p.y + d * Math.sin(p.yon * RADYAN), yon: p.yon };
+    const a = p.yon * RADYAN, b = a + d * p.egrilik;
+    return { x: p.x + (Math.sin(b) - Math.sin(a)) / p.egrilik, y: p.y - (Math.cos(b) - Math.cos(a)) / p.egrilik, yon: b / RADYAN };
+  }
+  _parca(s) { return this.parcalar.findLast((p) => s >= p.s) || this.parcalar[0]; }
+  egrilik(s) { const p = this._parca(s); return s < 0 || s > this.boy ? 0 : p.egrilik; }
+  orta(s) { const p = this._parca(s); return this._ilerle(p, s - p.s); }
+  yana(s, u) {                            // orta çizginin sağında (artı) ya da solunda (eksi)
+    const o = this.orta(s), r = o.yon * RADYAN;
+    return { x: o.x + u * Math.sin(r), y: o.y - u * Math.cos(r) };
+  }
+}
+
+// Gerçek dünya: sanal araç, duvarlar, engeller ve hatalı sensörler
+class SanalArac {
+  constructor(yol, tohum) {
+    this.yol = yol;
+    this.r = rastgele(tohum);
+    this.hizHatasi = 1 + this.r.arasi(-0.03, 0.03);
+    this.kayma = this.r.arasi(-0.1, 0.1); // derece/saniye
+    this.kaymaToplami = 0;
+    this.sis = 0;
+    this.kizilotesiTakili = true;
+    this.s = 0; this.t = 0; this.no = 0;
+    this.hiz = 0;                         // aracın verdiği hız komutu, cm/s
+    this.mesafe = [-1, -1, -1];
+    this.engeller = [{ s: yol.boy, son: true }];
+    this.duvarlar = [SAG, SOL].flatMap((t) => yol.duvar[t].slice(1).map((b, i) => [yol.duvar[t][i], b]));
+    this.carpti = false;
+    this.yonOnceki = this.konum().yon;
+  }
+  konum() {                               // araç tam düz gitmez, şeritte hafifçe salınır
+    const k = this.yol.yana(this.s, 1 - Math.cos(this.s / 20));
+    return { ...k, yon: this.yol.orta(this.s).yon - Math.sin(this.s / 20) / 20 / RADYAN };
+  }
+  ilerle(dt) {
+    this.t += dt;
+    const u = 1 - Math.cos(this.s / 20);
+    this.s += this.hiz * this.hizHatasi * dt / (1 + u * this.yol.egrilik(this.s));
+    if (this.engeller.some((e) => this.s + AYAR.onIleri >= e.s && this.s < e.s)) this.carpti = true;
+  }
+  _parcalar() {
+    return this.duvarlar.concat(this.engeller.map((e) => [this.yol.yana(e.s, ENGEL_YARI), this.yol.yana(e.s, -ENGEL_YARI)]));
+  }
+  olc(sensor) {
+    const { x, y, yon } = this.konum(), r = yon * RADYAN;
+    const ix = Math.cos(r), iy = Math.sin(r);
+    const ileri = sensor === ON ? AYAR.onIleri : AYAR.yanIleri;
+    const yana = sensor === ON ? 0 : sensor === SAG ? AYAR.yanUzaklik : -AYAR.yanUzaklik;
+    const sx = x + ileri * ix + yana * iy, sy = y + ileri * iy - yana * ix;
+    const kat = 1 + this.sis;             // VARSAYIM: en yoğun siste hatalar iki katı
+    if (this.r() < 0.03 * kat) return this.r() < 0.5 ? -1 : this.r.arasi(5, 150);
+    let yakin = Infinity;
+    const parcalar = this._parcalar();
+    for (const sapma of [-8, -4, 0, 4, 8]) {
+      const b = (yon + [0, -90, 90][sensor] + sapma) * RADYAN, ux = Math.cos(b), uy = Math.sin(b);
+      for (const [p, q] of parcalar) {
+        const ex = q.x - p.x, ey = q.y - p.y, payda = ux * ey - uy * ex;
+        // Çok eğik yüzeyden ses geri dönmez: dik geliş açısı en fazla 40 derece
+        if (Math.abs(payda) <= Math.cos(40 * RADYAN) * Math.hypot(ex, ey)) continue;
+        const d = ((p.x - sx) * ey - (p.y - sy) * ex) / payda;
+        const k = ((p.x - sx) * uy - (p.y - sy) * ux) / payda;
+        if (d > 0 && k >= 0 && k <= 1 && d < yakin) yakin = d;
+      }
+    }
+    return yakin > 400 ? -1 : Math.max(2, yakin + this.r.normal(0.3 * kat));
+  }
+  paket() {                               // paket yolda kaybolursa null döner
+    const sensor = [ON, SAG, ON, SOL][this.no % 4];
+    this.no += 1;
+    this.mesafe[sensor] = this.olc(sensor);
+    let kizilotesi = -1;                  // -1: takılı değil, 0: engel yok, 1: engel var
+    if (this.kizilotesiTakili) {
+      // VARSAYIM: en yoğun siste görme uzaklığı beşte birine iner
+      const d = this.olc(ON);
+      kizilotesi = d >= 0 && d < KIZILOTESI_CM * (1 - 0.8 * this.sis) ? 1 : 0;
+    }
+    this.kaymaToplami += this.kayma * PAKET_ARASI;
+    const yon = this.konum().yon, donme = (yon - this.yonOnceki) / PAKET_ARASI;
+    this.yonOnceki = yon;
+    if (this.r() < 0.02) return null;
+    return { no: this.no, ms: Math.round(this.t * 1000), yeni: sensor, mesafe: [...this.mesafe],
+             aci: yon - 90 + this.kaymaToplami, donme, kizilotesi, hiz: this.hiz };
+  }
+}
+
+// Paketlerden konum, duvar ve uyarı çıkarır. Gerçek yolu bilmez.
+class Sistem {
+  constructor() {
+    this.x = this.y = 0; this.yon = 90;
+    this.iz = [{ x: 0, y: 0 }];
+    this.duvar = { [SAG]: [], [SOL]: [] };
+    this.uyarilar = [];
+    this.mesafeUyari = this.kizilotesiUyari = false;
+    this._kizilotesiSayac = 0;
+    this.son = null;
+    this._yan = { [SAG]: [], [SOL]: [] };
+    this._on = []; this._uzak = 0;
+  }
+  isle(p) {
+    const konum = { x: this.x, y: this.y, yon: this.yon };
+    if (!this.son) this.aci0 = p.aci;
+    const yeniYon = 90 + p.aci - this.aci0;
+    if (this.son) {
+      const yol = p.hiz * (p.ms - this.son.ms) / 1000;        // yol = hız × süre
+      const orta = (this.yon + yeniYon) / 2 * RADYAN;
+      this.x += yol * Math.cos(orta); this.y += yol * Math.sin(orta);
+      const s = this.iz.at(-1);
+      if (Math.hypot(this.x - s.x, this.y - s.y) >= 1) this.iz.push({ x: this.x, y: this.y });
+    }
+    this.yon = yeniYon;
+    this.son = p;
+    const onceki = this.uyari;
+    this._kizilotesiIsle(p.kizilotesi);
+    const cm = p.mesafe[p.yeni] >= 0 ? p.mesafe[p.yeni] : null;
+    if (p.yeni === ON) this._onOlcum(cm); else this._yanOlcum(p.yeni, cm, konum, p.hiz > 0);
+    if (this.uyari && !onceki) {
+      const u = AYAR.onIleri + (this.mesafeUyari ? this.onMesafe : KIZILOTESI_CM), r = this.yon * RADYAN;
+      this.uyarilar.push({ x: this.x + u * Math.cos(r), y: this.y + u * Math.sin(r), yon: this.yon });
+    }
+  }
+  get uyari() { return this.mesafeUyari || this.kizilotesiUyari; }
+  _kizilotesiIsle(deger) {                // açılması için art arda 2, kapanması için 3 paket gerekir
+    if (deger < 0) this.kizilotesiUyari = false;
+    else if ((deger === 1) === this.kizilotesiUyari) this._kizilotesiSayac = 0;
+    else {
+      this._kizilotesiSayac += 1;
+      if (this._kizilotesiSayac >= (this.kizilotesiUyari ? 3 : 2)) {
+        this.kizilotesiUyari = deger === 1; this._kizilotesiSayac = 0;
+      }
+    }
+  }
+  _onOlcum(cm) {
+    this._on.push(cm === null ? Infinity : cm);
+    if (this._on.length > 3) this._on.shift();
+    if (!this.mesafeUyari) {
+      // Son 3 ölçümün 2'si yakınsa uyar: tek yanlış yankı alarm çalmaz
+      if (this._on.filter((d) => d < AYAR.uyariEsik).length >= 2) {
+        this.mesafeUyari = true; this._uzak = 0;
+      }
+    } else {
+      this._uzak = this._on.at(-1) >= AYAR.uyariEsik + 3 ? this._uzak + 1 : 0;
+      if (this._uzak >= 3) this.mesafeUyari = false;
+    }
+  }
+  _yanOlcum(taraf, cm, konum, hareket) {
+    const sira = this._yan[taraf];
+    sira.push(cm === null || cm > AYAR.yanEnFazla ? null : { cm, konum });
+    if (sira.length > 5) sira.shift();
+    // Ortanca filtresi: beşlinin ortasındaki ölçüm, ortancaya yakınsa kabul edilir
+    const gecerli = sira.filter(Boolean).map((o) => o.cm), aday = sira[2];
+    if (sira.length < 5 || !aday || gecerli.length < 3 || !hareket) return;
+    if (Math.abs(aday.cm - ortanca(gecerli)) > 8) return;
+    const r = aday.konum.yon * RADYAN, isaret = taraf === SAG ? 1 : -1, uz = AYAR.yanUzaklik + aday.cm;
+    this.duvar[taraf].push({
+      x: aday.konum.x + AYAR.yanIleri * Math.cos(r) + isaret * uz * Math.sin(r),
+      y: aday.konum.y + AYAR.yanIleri * Math.sin(r) - isaret * uz * Math.cos(r),
+    });
+  }
+  get onMesafe() {
+    if (!this._on.length) return null;
+    const d = ortanca(this._on);
+    return Number.isFinite(d) ? d : null;
+  }
+  get guvenliHiz() { return guvenliHiz(Math.min(this.onMesafe ?? Infinity, AYAR.enUzunAlgilama)); }
+}
+
+// Aracı, sensörleri ve uyarıya uyan sürücüyü birlikte yürütür
+class Tur {
+  constructor(yolAdi, tohum) {
+    this.yol = new Yol(YOLLAR[yolAdi]);
+    this.arac = new SanalArac(this.yol, tohum);
+    this.sistem = new Sistem();
+    this.suruyor = false;                 // sürücü gitmek istiyor
+    this.uyariSuresi = null;
+    this.bitti = false;
+    this._paketAni = 0;
+  }
+  adim() {
+    const a = this.arac;
+    if (this.sistem.uyari) this.uyariSuresi = (this.uyariSuresi ?? 0) + ADIM; else this.uyariSuresi = null;
+    const dur = !this.suruyor || (this.uyariSuresi !== null && this.uyariSuresi > AYAR.tepki);
+    const degisim = 100 * AYAR.yavaslama * ADIM;
+    a.hiz = dur ? Math.max(0, a.hiz - degisim) : Math.min(AYAR.hiz, a.hiz + degisim);
+    if (a.carpti) a.hiz = 0;
+    a.ilerle(ADIM);
+    this._paketAni += ADIM;
+    if (this._paketAni >= PAKET_ARASI - 1e-9) {
+      this._paketAni -= PAKET_ARASI;
+      const p = a.paket();
+      if (p) this.sistem.isle(p);
+    }
+    const son = a.engeller.find((e) => e.son);
+    if (a.carpti || (a.hiz === 0 && this.sistem.uyari && son.s - a.s < 60)) { this.bitti = true; this.suruyor = false; }
+  }
+  get eklenen() { return this.arac.engeller.find((e) => !e.son); }
+  // Aracın en az 75 cm önünde, virajdan çıkıp 35 cm düz gidilmiş ilk yer. Dar açılı ön sensör viraj içindeki engeli geç görebilir.
+  get _engelYeri() {
+    for (let s = this.arac.s + 75; s < this.yol.boy - 60; s += 1) {
+      if (!this.yol.egrilik(s) && !this.yol.egrilik(s - 35)) return s;
+    }
+    return null;
+  }
+  get engelKonabilir() { return !this.bitti && !this.eklenen && this._engelYeri !== null; }
+  engelKoy() { if (this.engelKonabilir) this.arac.engeller.push({ s: this._engelYeri, son: false }); }
+  engelKaldir() { this.arac.engeller = this.arac.engeller.filter((e) => e.son); }
+  // Haritadaki duvar noktalarının gerçek duvara ortalama uzaklığı, cm
+  haritaHatasi() {
+    let toplam = 0, adet = 0;
+    for (const t of [SAG, SOL]) for (const n of this.sistem.duvar[t]) {
+      toplam += Math.min(...this.yol.duvar[t].map((g) => Math.hypot(g.x - n.x, g.y - n.y)));
+      adet += 1;
+    }
+    return adet ? toplam / adet : null;
+  }
+}
+</script>
+
+<!-- EKRAN -->
+<script>
+"use strict";
+const el = (id) => document.getElementById(id);
+const RENK = { [SAG]: "#2ec4b6", [SOL]: "#ffb703" };
+const KAMERA_Y = 11, DUVAR_Y = 7;
+const SIS_RENGI = [208, 214, 218];
+let tur, agaclar, bittiYazisi, durmaSesi = 0;
+
+const cm = (d) => (d === null || d < 0 ? "yankı yok" : `${d.toFixed(0)} cm`);
+const gorusUzakligi = () => 800 * Math.pow(30 / 800, el("sis").value / 100);
+
+function yeniTur() {
+  const tohum = Number(new URLSearchParams(location.search).get("tohum")) || Math.floor(Math.random() * 1e9);
+  tur = new Tur(el("yolSec").value, tohum);
+  bittiYazisi = null; gorunum = null;
+  // Süs için yol kenarı ağaçları; hiçbir yol parçasının üstüne gelmez
+  const r = rastgele(7);
+  agaclar = [];
+  for (let s = 0; s < tur.yol.boy + 140; s += 11) {
+    const n = tur.yol.yana(s, (r() < 0.5 ? -1 : 1) * r.arasi(32, 85));
+    let bos = true;
+    for (let i = -20; i < tur.yol.boy + 150 && bos; i += 6) {
+      const o = tur.yol.orta(i);
+      bos = Math.hypot(o.x - n.x, o.y - n.y) > 29;
+    }
+    if (bos) agaclar.push({ ...n, boy: r.arasi(20, 38) });
+  }
+}
+
+function tuval(id) {
+  const c = el(id), o = window.devicePixelRatio || 1, en = c.clientWidth, boy = c.clientHeight;
+  if (c.width !== Math.round(en * o) || c.height !== Math.round(boy * o)) {
+    c.width = Math.round(en * o); c.height = Math.round(boy * o);
+  }
+  const g = c.getContext("2d");
+  g.setTransform(o, 0, 0, o, 0, 0);
+  return { g, en, boy };
+}
+
+// ---- sürücünün gördüğü ----
+function yolCiz() {
+  const { g, en, boy } = tuval("yol");
+  const k = tur.arac.konum(), r = k.yon * RADYAN, V = gorusUzakligi();
+  const odak = en * 0.75, ufuk = boy * 0.4;
+  const gecirgenlik = (d) => Math.exp(-3.912 * d / V);        // görüş uzaklığında karşıtlık %2'ye iner
+  const renk = (c, d) => {
+    const t = gecirgenlik(d);
+    return `rgb(${c.map((v, i) => Math.round(v * t + SIS_RENGI[i] * (1 - t))).join()})`;
+  };
+  const donustur = (n, z = 0) => {
+    const dx = n.x - k.x, dy = n.y - k.y;
+    return [dx * Math.sin(r) - dy * Math.cos(r), z - KAMERA_Y, dx * Math.cos(r) + dy * Math.sin(r)];
+  };
+  const YAKIN = 3;
+  function cokgen(noktalar, c, uzaklik) {
+    const kirpik = [];
+    noktalar.forEach((a, i) => {
+      const b = noktalar[(i + 1) % noktalar.length];
+      if (a[2] >= YAKIN) kirpik.push(a);
+      if ((a[2] >= YAKIN) !== (b[2] >= YAKIN)) {
+        const t = (YAKIN - a[2]) / (b[2] - a[2]);
+        kirpik.push(a.map((v, j) => v + t * (b[j] - v)));
+      }
+    });
+    if (kirpik.length < 3) return;
+    g.beginPath();
+    for (const [x, y, z] of kirpik) g.lineTo(en / 2 + odak * x / z, ufuk - odak * y / z);
+    g.closePath();
+    g.fillStyle = g.strokeStyle = renk(c, uzaklik);
+    g.lineWidth = 0.7; g.fill(); g.stroke();
+  }
+
+  const gok = g.createLinearGradient(0, 0, 0, ufuk);
+  gok.addColorStop(0, renk([96, 156, 205], 170)); gok.addColorStop(1, renk([190, 215, 230], 260));
+  g.fillStyle = gok; g.fillRect(0, 0, en, ufuk + 1);
+  for (let y = Math.floor(ufuk); y < boy; y += 3) {
+    g.fillStyle = renk([92, 122, 78], Math.min(900, odak * KAMERA_Y / Math.max(1, y - ufuk)));
+    g.fillRect(0, y, en, 4);
+  }
+
+  const seritler = [], cisimler = [];
+  const basla = Math.floor((tur.arac.s - 12) / 4) * 4;
+  for (let s = Math.max(-20, basla); s < tur.yol.boy + 146; s += 4) {
+    const parca = (u1, u2) => [tur.yol.yana(s, u1), tur.yol.yana(s, u2), tur.yol.yana(s + 4, u2), tur.yol.yana(s + 4, u1)];
+    const orta = donustur(tur.yol.orta(s + 2));
+    if (orta[2] < -8) continue;
+    const d = Math.max(4, Math.hypot(orta[0], orta[2]));
+    seritler.push({ d, parca, s });
+    for (const u of [-YARI_GENISLIK, YARI_GENISLIK]) {
+      const a = tur.yol.yana(s, u), b = tur.yol.yana(s + 4, u);
+      const od = donustur({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+      const dd = Math.max(3, Math.hypot(od[0], od[2]));
+      cisimler.push({ d: dd, ciz: () => {
+        const c = Math.floor(s / 12) % 2 ? [214, 92, 74] : [236, 236, 230];
+        cokgen([donustur(a), donustur(b), donustur(b, DUVAR_Y), donustur(a, DUVAR_Y)], c, dd);
+      } });
+    }
+  }
+  seritler.sort((a, b) => b.d - a.d);
+  for (const { d, parca } of seritler) cokgen(parca(-YARI_GENISLIK, YARI_GENISLIK).map((n) => donustur(n)), [74, 80, 88], d);
+  for (const { d, parca, s } of seritler) if (((s % 24) + 24) % 24 < 12) cokgen(parca(-0.8, 0.8).map((n) => donustur(n)), [240, 238, 220], d);
+
+  for (const a of agaclar) {
+    const [x, , z] = donustur(a);
+    if (z < 8) continue;
+    const d = Math.hypot(x, z), e = a.boy * 0.28;
+    cisimler.push({ d, ciz: () => {
+      cokgen([[x - 1, -KAMERA_Y, z], [x + 1, -KAMERA_Y, z], [x + 1, 8 - KAMERA_Y, z], [x - 1, 8 - KAMERA_Y, z]], [92, 70, 52], d);
+      cokgen([[x - e, 5 - KAMERA_Y, z], [x + e, 5 - KAMERA_Y, z], [x, a.boy - KAMERA_Y, z]], [46, 92, 66], d);
+    } });
+  }
+  for (const e of tur.arac.engeller) {                        // yolda duran araç, arkadan
+    const o = tur.yol.orta(e.s), a = o.yon * RADYAN, m = donustur(o);
+    if (m[2] < YAKIN) continue;
+    const n = (u, z) => donustur({ x: o.x + u * Math.sin(a), y: o.y - u * Math.cos(a) }, z);
+    const kutu = (u1, u2, z1, z2) => [n(u1, z1), n(u2, z1), n(u2, z2), n(u1, z2)];
+    const d = Math.hypot(m[0], m[2]);
+    cisimler.push({ d, ciz: () => {
+      cokgen(kutu(-13, -9, 0, 4), [25, 25, 28], d); cokgen(kutu(9, 13, 0, 4), [25, 25, 28], d);
+      cokgen(kutu(-15, 15, 2, 9), [44, 84, 150], d);
+      cokgen([n(-13, 9), n(13, 9), n(10, 15), n(-10, 15)], [36, 70, 128], d);
+      cokgen([n(-10.5, 9.8), n(10.5, 9.8), n(8.5, 14), n(-8.5, 14)], [150, 180, 200], d);
+      cokgen(kutu(-14, -10, 5.5, 7.5), [225, 30, 35], d); cokgen(kutu(10, 14, 5.5, 7.5), [225, 30, 35], d);
+      cokgen(kutu(-4, 4, 4, 6), [240, 240, 240], d);
+    } });
+  }
+  cisimler.sort((a, b) => b.d - a.d).forEach((c) => c.ciz());
+}
+
+// ---- harita ----
+let gorunum = null;
+function haritaCiz() {
+  const { g, en, boy } = tuval("harita"), s = tur.sistem;
+  const gercek = el("gercek").checked;
+  // Çizilen her şey sığacak biçimde yavaşça uzaklaşır
+  let noktalar = [...s.iz, ...s.duvar[SAG], ...s.duvar[SOL], ...s.uyarilar];
+  const gercekDuvar = [SAG, SOL].map((t) => tur.yol.duvar[t].slice(0, Math.ceil((tur.yol.boy + 40) / 2)));
+  if (gercek) noktalar = noktalar.concat(...gercekDuvar);
+  let x1 = -40, x2 = 40, y1 = -15, y2 = 75;
+  for (const n of noktalar) { x1 = Math.min(x1, n.x); x2 = Math.max(x2, n.x); y1 = Math.min(y1, n.y); y2 = Math.max(y2, n.y); }
+  const PAY_UST = 24, PAY_ALT = 48, PAY = 24;
+  const hedef = { x: (x1 + x2) / 2, y: (y1 + y2) / 2, o: Math.min((en - 2 * PAY) / (x2 - x1), (boy - PAY_UST - PAY_ALT) / (y2 - y1)) };
+  if (!gorunum) gorunum = hedef;
+  else for (const a of ["x", "y", "o"]) gorunum[a] += (hedef[a] - gorunum[a]) * 0.12;
+  const X = (n) => en / 2 + (n.x - gorunum.x) * gorunum.o;
+  const Y = (n) => (boy + PAY_UST - PAY_ALT) / 2 - (n.y - gorunum.y) * gorunum.o;
+  const hat = (d) => { g.beginPath(); d.forEach((n) => g.lineTo(X(n), Y(n))); g.stroke(); };
+
+  g.fillStyle = "#13233a"; g.fillRect(0, 0, en, boy);
+  g.strokeStyle = "#22364f"; g.lineWidth = 1;
+  const kareCm = gorunum.o < 1.2 ? 50 : 20;
+  const sol = gorunum.x - en / 2 / gorunum.o, sag = gorunum.x + en / 2 / gorunum.o;
+  for (let x = Math.ceil(sol / kareCm) * kareCm; x < sag; x += kareCm) { g.beginPath(); g.moveTo(X({ x }), 0); g.lineTo(X({ x }), boy); g.stroke(); }
+  const yk = boy / gorunum.o;
+  for (let y = Math.ceil((gorunum.y - yk) / kareCm) * kareCm; y < gorunum.y + yk; y += kareCm) { g.beginPath(); g.moveTo(0, Y({ y })); g.lineTo(en, Y({ y })); g.stroke(); }
+
+  if (gercek) {
+    g.strokeStyle = "#b9c7d6"; g.lineWidth = 1.5; g.setLineDash([3, 5]);
+    gercekDuvar.forEach(hat); g.setLineDash([]);
+  }
+  g.strokeStyle = "#8ba0b6"; g.lineWidth = 2; g.setLineDash([5, 5]); hat(s.iz); g.setLineDash([]);
+  for (const t of [SAG, SOL]) {
+    g.strokeStyle = g.fillStyle = RENK[t]; g.lineWidth = 3; g.lineJoin = "round";
+    hat(s.duvar[t]);
+    for (const n of s.duvar[t]) { g.beginPath(); g.arc(X(n), Y(n), 3, 0, 7); g.fill(); }
+  }
+  g.strokeStyle = "#e5383b"; g.lineWidth = 6;
+  for (const u of s.uyarilar) {
+    const a = u.yon * RADYAN;
+    hat([-12, 12].map((w) => ({ x: u.x + w * Math.sin(a), y: u.y - w * Math.cos(a) })));
+  }
+
+  const r = s.yon * RADYAN, yer = (ileri, yana) => ({ x: s.x + ileri * Math.cos(r) + yana * Math.sin(r), y: s.y + ileri * Math.sin(r) - yana * Math.cos(r) });
+  if (s.son) {                                                // sensörlerin o anki ölçüm ışınları
+    g.lineWidth = 1.5; g.globalAlpha = 0.7;
+    const [on, sagM, solM] = s.son.mesafe;
+    const isin = (a, b, c) => { g.strokeStyle = c; hat([a, b]); };
+    if (on >= 0) isin(yer(AYAR.onIleri, 0), yer(AYAR.onIleri + Math.min(on, 100), 0), s.uyari ? "#ff6b6e" : "#eef4f8");
+    if (sagM >= 0 && sagM <= AYAR.yanEnFazla) isin(yer(0, 5), yer(0, 5 + sagM), RENK[SAG]);
+    if (solM >= 0 && solM <= AYAR.yanEnFazla) isin(yer(0, -5), yer(0, -5 - solM), RENK[SOL]);
+    g.globalAlpha = 1;
+  }
+  g.fillStyle = "#eef4f8"; g.beginPath();
+  for (const n of [yer(10, 0), yer(-9, 6), yer(-9, -6)]) g.lineTo(X(n), Y(n));
+  g.closePath(); g.fill();
+
+  // ölçek ve renk açıklaması
+  g.fillStyle = "#13233a"; g.fillRect(0, boy - 34, en, 34);
+  g.font = '14px "Segoe UI", system-ui, sans-serif'; g.textBaseline = "middle";
+  const dar = en < 480, olcek = dar ? 20 : 50, uz = olcek * gorunum.o;
+  g.strokeStyle = g.fillStyle = "#eef4f8"; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(14, boy - 17); g.lineTo(14 + uz, boy - 17); g.stroke();
+  g.fillText(`${olcek} cm`, 22 + uz, boy - 17);
+  let x = en - 14;
+  g.textAlign = "right";
+  const aciklama = [["engel", "#e5383b"], ["sağ duvar", RENK[SAG]], ["sol duvar", RENK[SOL]]];
+  if (gercek && !dar) aciklama.push(["gerçek yol", "#b9c7d6"]);
+  for (const [yazi, c] of aciklama) {
+    g.fillStyle = "#eef4f8"; g.fillText(yazi, x, boy - 17); x -= g.measureText(yazi).width + 10;
+    g.fillStyle = c; g.beginPath(); g.arc(x, boy - 17, 5, 0, 7); g.fill(); x -= 18;
+  }
+  g.textAlign = "left";
+}
+
+// ---- yazılar ----
+function yaz(id, metin) { if (el(id).textContent !== metin) el(id).textContent = metin; }
+function yazilar() {
+  const s = tur.sistem, a = tur.arac, m = s.son?.mesafe;
+  let metin, sinif = "";
+  if (a.carpti) { metin = "Araç engele çarptı. Baştan düğmesine basın."; sinif = "uyari"; }
+  else if (tur.bitti) {
+    bittiYazisi ??= `Araç durdu, engel ${cm(s.onMesafe)} önde. Bu sanal turda harita gerçek duvarlardan ortalama ${tur.haritaHatasi().toFixed(1).replace(".", ",")} cm saptı.`;
+    metin = bittiYazisi; sinif = "bitti";
+  } else if (s.uyari) {
+    metin = s.mesafeUyari && s.onMesafe !== null ? `DİKKAT, ENGEL ${cm(s.onMesafe)}` : "DİKKAT, ENGEL (kızılötesi gördü)"; sinif = "uyari";
+    if (a.hiz === 0) metin += ". Araç durdu";
+  } else if (tur.suruyor) {
+    metin = Math.abs(s.son?.donme ?? 0) > 12 ? (s.son.donme > 0 ? "Sola viraj" : "Sağa viraj") : "Yol açık, harita çiziliyor";
+  } else metin = a.s > 0 ? "Araç durduruldu" : "Sisi ayarlayın ve Başlat düğmesine basın";
+  yaz("serit", metin);
+  if (el("serit").className !== sinif) el("serit").className = sinif;
+
+  yaz("dGorus", `${gorusUzakligi().toFixed(0)} cm`);
+  yaz("dOn", m ? cm(s.onMesafe) : "–"); yaz("dSol", m ? cm(m[SOL]) : "–"); yaz("dSag", m ? cm(m[SAG]) : "–");
+  yaz("dKizil", !el("kizil").checked ? "kapalı" : !m ? "–" : s.kizilotesiUyari ? "engel var" : "engel yok");
+  el("dKizil").classList.toggle("gordu", s.kizilotesiUyari && el("kizil").checked);
+  const d = Math.round(s.yon - 90);
+  yaz("dYon", d === 0 ? "düz" : `${Math.abs(d)}° ${d > 0 ? "sola" : "sağa"}`);
+  yaz("dHiz", `${a.hiz.toFixed(0)} cm/s`); yaz("dGuvenli", `${s.guvenliHiz.toFixed(0)} cm/s`);
+  yaz("sisYazi", `%${el("sis").value}`);
+  yaz("basla", tur.suruyor ? "Durdur" : "Başlat"); el("basla").disabled = tur.bitti;
+  yaz("engel", tur.eklenen ? "Engeli kaldır" : "Önüne engel koy");
+  el("engel").disabled = !tur.eklenen && !tur.engelKonabilir;
+}
+
+// ---- ses: dosya kullanmadan iki kısa bip ----
+let sesAygiti = null, sonrakiBip = 0;
+function sesAc() {
+  try { sesAygiti ??= new AudioContext(); sesAygiti.resume(); } catch { /* ses yoksa yazılı uyarı yeter */ }
+}
+function bip(simdi) {
+  durmaSesi = tur.arac.hiz > 0 ? simdi : durmaSesi;           // araç durduktan 1 saniye sonra susar
+  if (!sesAygiti || !el("ses").checked || !tur.sistem.uyari || simdi - durmaSesi > 1000 || simdi < sonrakiBip) return;
+  sonrakiBip = simdi + 300;
+  const o = sesAygiti.createOscillator(), k = sesAygiti.createGain(), t = sesAygiti.currentTime;
+  o.type = "square"; o.frequency.value = 1000;
+  k.gain.setValueAtTime(0.12, t); k.gain.setValueAtTime(0, t + 0.15);
+  o.connect(k).connect(sesAygiti.destination); o.start(t); o.stop(t + 0.16);
+}
+
+// ---- kumanda ----
+for (const ad of Object.keys(YOLLAR)) el("yolSec").add(new Option(ad));
+el("basla").onclick = () => { sesAc(); if (!tur.bitti) tur.suruyor = !tur.suruyor; };
+el("bastan").onclick = yeniTur;
+el("yolSec").onchange = yeniTur;
+el("engel").onclick = () => { if (tur.eklenen) tur.engelKaldir(); else tur.engelKoy(); };
+
+let onceki = null, birikim = 0;
+function kare(simdi) {
+  birikim += Math.min(0.1, (simdi - (onceki ?? simdi)) / 1000);
+  onceki = simdi;
+  tur.arac.sis = el("sis").value / 100;
+  tur.arac.kizilotesiTakili = el("kizil").checked;
+  for (; birikim >= ADIM; birikim -= ADIM) if (!tur.bitti) tur.adim();
+  bip(simdi); yolCiz(); haritaCiz(); yazilar();
+  requestAnimationFrame(kare);
+}
+yeniTur();
+requestAnimationFrame(kare);
+</script>
+</body>
+</html>
