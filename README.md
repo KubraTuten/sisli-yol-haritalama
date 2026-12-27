@@ -26,6 +26,7 @@ Sanal araba kendi kendine yola çıkar, virajı döner ve engelin önünde durur
 - `plan` proje planı
 - `donanim` bağlantı şeması ve [cumartesi rehberi](donanim/CUMARTESI_REHBERI.md)
 - `gomulu-yazilim` ESP32 kodları: önce `baglanti_testi`, sonra `sisli_yol`
+  - ESP-12 (ESP8266) kartı için: `baglanti_testi_esp12`, sonra `sisli_yol_esp12` ([kurulum](donanim/ESP12_REHBERI.md)). Derlendi, gerçek kartta denenmedi.
 - `python` harita ekranı, benzetim, kalibrasyon ve `ayarlar.ini`
 - `pist` önerilen pist çizimi
 - `test` 10 nokta karşılaştırması ve yazılım testleri (`python test_yazilim.py`)
