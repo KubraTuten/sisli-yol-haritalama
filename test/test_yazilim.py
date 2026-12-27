@@ -204,6 +204,21 @@ class Testler(unittest.TestCase):
             self.assertLess(abs(s.donus - 90), 15)
             self.assertGreater(len(s.iz), 100)
 
+    def test_dort_sensor(self):
+        """Üç HC-SR04 ve kızılötesi birlikte: iki duvar da ölçülür, öndeki iki sensör de tek başına uyarır."""
+        for tohum in range(10):
+            a = ayarlar()
+            s = tur(a, tohum=tohum)
+            self.assertIsNone(s.hesaplanan_duvar)
+            self.assertTrue(s.on_olculuyor and s.kizilotesi_var)
+            self.assertGreaterEqual(uygun_nokta(s), 8)
+            self.assertTrue(s.uyari)
+        for on, kizilotesi in ((20, 0), (-1, 1)):       # yalnızca HC-SR04 görür / yalnızca kızılötesi görür
+            s = Sistem(ayarlar())
+            for no in range(1, 9):
+                s.satir_isle(paket_yaz(no, no * 60, (ON, SAG, ON, SOL)[no % 4], [on, 15, 15], 0, 0, 1, kizilotesi), no * 0.06)
+            self.assertTrue(s.uyari)
+
     def test_kizilotesi_titreme(self):
         """Tek paketlik titreme uyarıyı ne açar ne kapatır."""
         s = Sistem(ayarlar())

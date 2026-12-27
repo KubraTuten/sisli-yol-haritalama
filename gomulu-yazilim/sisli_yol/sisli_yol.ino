@@ -2,10 +2,10 @@
   SİSLİ HAVADA YOL HARİTALANDIRMA - ESP32 ana kodu
 
   Ne yapar?
-  1. Öndeki KY-032 kızılötesi sensörü okur. Bu sensör yalnızca "engel var / yok" der,
-     mesafe ölçmez.
-     HC-SR04 mesafe sensörü de varsa onları sırayla tetikler (aralarında 60 milisaniye).
-     Tek HC-SR04 sağ yana, GPIO 26 ve 35'e bağlanır.
+  1. Dört sensörü okur: önde, sağda ve solda HC-SR04 mesafe sensörü, önde bir de kızılötesi.
+     HC-SR04'leri sırayla tetikler (aralarında 60 milisaniye), yoksa birbirinin sesini duyarlar.
+     Kızılötesi sensör yalnızca "engel var / yok" der, mesafe ölçmez.
+     Tek HC-SR04 varsa SENSOR_SAYISI 1 yapılır, sensör GPIO 26 ve 35'e bağlanır.
   2. MPU6050 jiroskopundan dönme hızını okur, toplayarak dönüş açısını bulur.
   3. Her ölçümden sonra numaralı bir paket yollar (saniyede yaklaşık 16 paket).
      Paket hem kablosuz ağdan hem USB kablosundan gider. Kablo yedek yoldur.
@@ -22,7 +22,8 @@
     kizilotesi  1 engel var, 0 engel algılanmadı, -1 sensör takılı değil
     KK     hata denetimi (yıldızdan önceki karakterlerin XOR değeri, onaltılık)
 
-  Kütüphane kurmak gerekmez. Yalnızca "esp32 by Espressif Systems" kart paketi (3.x) gerekir.
+  Kütüphane kurmak gerekmez. Yalnızca "esp32 by Espressif Systems" kart paketi gerekir
+  (3.3.13 ve 4.0.0 ile derlendi). Kurulum: donanim/DONANIM_PLANI.md
 */
 #include <Arduino.h>
 #include <WiFi.h>
@@ -35,13 +36,13 @@ const char* AG_SIFRE  = "sisliyol26";   // en az 8 karakter olmalı
 const int   AG_KANALI = 6;              // ortam kalabalıksa 1 ya da 11 deneyin
 const uint16_t KAPI   = 4210;
 
-const bool KIZILOTESI_VAR = true;       // önde KY-032 takılı mı
-const int KIZILOTESI_PINI = 34;         // KY-032 OUT (S) ucu. KY-032'nin + ucu 3V3'e bağlanır, 5V'a değil
+const bool KIZILOTESI_VAR = true;       // önde kızılötesi sensör takılı mı
+const int KIZILOTESI_PINI = 33;         // sensörün OUT (S) ucu. Sensörün VCC (+) ucu 3V3'e bağlanır, 5V'a değil
 const int KIZILOTESI_ESIK = 25;         // ölçümlerin en az yüzde kaçı "engel" derse engel sayılsın
 
-// HC-SR04 sayısı. 0: hiç yok, 1: yalnızca sağda (26 ve 35).
-// 2 (ön ve sağ) ve 3 (ön, sağ ve sol) için KIZILOTESI_VAR false olmalı, çünkü ön ECHO da 34'e bağlanır.
-const int SENSOR_SAYISI = 1;
+// HC-SR04 sayısı. 0: hiç yok, 1: yalnızca sağda (26 ve 35), 2: ön ve sağ, 3: ön, sağ ve sol.
+// python/ayarlar.ini içindeki sensor_sayisi ile aynı olmalı.
+const int SENSOR_SAYISI = 3;
 //                        ön  sağ sol
 const int TETIK_PINI[] = {25, 26, 27};
 const int YANKI_PINI[] = {34, 35, 32};  // DİKKAT: yankı hattında gerilim bölücü olmalı
@@ -55,7 +56,7 @@ const unsigned long SENSOR_ARASI_MS = 60;
 const unsigned long EN_UZUN_YANKI_US = 23500;  // yaklaşık 400 santimetre
 const float US_BASINA_CM = 0.0343f / 2.0f;     // ses hızı, gidiş ve dönüş
 
-static_assert(!(KIZILOTESI_VAR && SENSOR_SAYISI > 1), "KY-032 ile on HC-SR04 ayni pini kullanir");
+static_assert(SENSOR_SAYISI >= 0 && SENSOR_SAYISI <= 3, "SENSOR_SAYISI 0, 1, 2 ya da 3 olmali");
 
 volatile uint32_t yankiBasi[3];
 volatile uint32_t yankiSuresi[3];
@@ -120,7 +121,7 @@ float sonucuAl(int i) {
 void kizilotesiyiIzle() {
   if (!KIZILOTESI_VAR) return;
   kizilotesiToplam++;
-  if (digitalRead(KIZILOTESI_PINI) == LOW) kizilotesiEngel++;   // KY-032 engel görünce 0 volt verir
+  if (digitalRead(KIZILOTESI_PINI) == LOW) kizilotesiEngel++;   // sensör engel görünce 0 volt verir
 }
 
 // Çıkış titreyebilir. Tek okumaya değil, son 60 milisaniyedeki okumaların yüzdesine bakılır.

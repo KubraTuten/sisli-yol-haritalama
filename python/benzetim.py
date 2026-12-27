@@ -48,7 +48,7 @@ def kontrol_noktalari():
 
 class SanalAraba:
     PAKET_ARASI = 0.06
-    KIZILOTESI_CM = 20      # sanal KY-032'nin engeli gördüğü uzaklık (gerçekte vidayla ayarlanır)
+    KIZILOTESI_CM = 20      # sanal kızılötesi sensörün engeli gördüğü uzaklık (gerçekte vidayla ayarlanır)
     SIRA = {0: (-1,), 1: (SAG,), 2: (ON, SAG), 3: (ON, SAG, ON, SOL)}
 
     def __init__(self, ayar, tohum=1, hiz_hatasi=0.03, kayip_orani=0.02, yanlis_orani=0.03):
@@ -122,9 +122,7 @@ class SanalAraba:
         self.adim += 1
         if sensor >= 0:
             self.mesafe[sensor] = self.olc(self.yer if self.ayar.tek_sensor else sensor)
-        kizilotesi = -1
-        if self.ayar.sensor_sayisi <= 1:
-            kizilotesi = int(0 <= self.olc(ON) < self.KIZILOTESI_CM)
+        kizilotesi = int(0 <= self.olc(ON) < self.KIZILOTESI_CM)
         bilgi = None
         if self.hareket:
             yol = self.gercek_hiz * (1 + self.r.gauss(0, 0.05)) * self.PAKET_ARASI

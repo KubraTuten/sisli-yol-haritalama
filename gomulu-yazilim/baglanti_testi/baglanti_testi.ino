@@ -2,16 +2,17 @@
   BAĞLANTI TESTİ - montajdan sonra ilk bu kod yüklenir.
   Arduino IDE > Araçlar > Seri Port Ekranı, hız 115200.
   Her takılı sensörün önüne elinizi koyun; yalnızca o sensörün sayısı değişmeli.
-  KY-032: elinizi yaklaştırınca ENGEL VAR, çekince yol acik yazmalı. Yazmıyorsa karttaki
-  ayar vidalarını çevirin. Yüzde, son ölçümlerin kaçında engel görüldüğüdür.
+  Kızılötesi: elinizi yaklaştırınca ENGEL VAR, çekince yol acik yazmalı. Yazmıyorsa karttaki
+  ayar vidasını çevirin. Yüzde, son ölçümlerin kaçında engel görüldüğüdür.
+  Henüz takılmamış sensörün satırı anlamsızdır, ona bakmayın.
   Pin numaraları sisli_yol.ino ile aynıdır.
 */
 #include <Arduino.h>
 #include <Wire.h>
 
-const bool KIZILOTESI_VAR = true;        // önde KY-032 var mı
-const int KIZILOTESI_PINI = 34;          // KY-032 OUT (S). KY-032'nin + ucu 3V3'e bağlanır, 5V'a değil
-const int SENSOR_SAYISI = 1;             // HC-SR04 sayısı. 0: yok, 1: yalnızca sağda (26 ve 35)
+const bool KIZILOTESI_VAR = true;        // önde kızılötesi sensör var mı
+const int KIZILOTESI_PINI = 33;          // OUT (S) ucu. Sensörün VCC (+) ucu 3V3'e bağlanır, 5V'a değil
+const int SENSOR_SAYISI = 3;             // HC-SR04 sayısı. 0: yok, 1: yalnızca sağda (26 ve 35), 2: ön ve sağ, 3: ön, sağ, sol
 const char* AD[]       = {"ON", "SAG", "SOL"};
 const int TETIK_PINI[] = {25, 26, 27};
 const int YANKI_PINI[] = {34, 35, 32};   // DİKKAT: yankı hattında gerilim bölücü olmalı
@@ -63,7 +64,7 @@ void loop() {
       if (digitalRead(KIZILOTESI_PINI) == LOW) engel++;
       delay(1);
     }
-    Serial.printf("KY-032: %s (%%%d)   ", engel >= 25 ? "ENGEL VAR" : "yol acik ", engel);
+    Serial.printf("KIZILOTESI: %s (%%%d)   ", engel >= 25 ? "ENGEL VAR" : "yol acik ", engel);
   }
   for (int i = 0; i < 3; i++) {
     if (!takili(i)) continue;

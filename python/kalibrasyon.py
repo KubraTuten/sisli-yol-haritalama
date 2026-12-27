@@ -83,12 +83,12 @@ class Kalibrasyon:
                 return
             p = paketler[-1]
             print("   ".join(f"{'sensör' if self.tek else ADLAR[i]}: {'yankı yok' if p.mesafe[i] < 0 else f'{p.mesafe[i]:.1f} cm'}"
-                             for i in self.takili) + ("" if p.kizilotesi < 0 else f"   KY-032: {'ENGEL' if p.kizilotesi else 'yol açık'}")
+                             for i in self.takili) + ("" if p.kizilotesi < 0 else f"   kızılötesi: {'ENGEL' if p.kizilotesi else 'yol açık'}")
                   + f"   açı: {p.aci:.1f}°   jiroskop durumu: {p.durum}")
 
     def mesafe(self):
         if not self.takili:
-            print("HC-SR04 yok. KY-032 mesafe ölçmez, bu adımı atlayın.")
+            print("HC-SR04 yok. Kızılötesi sensör mesafe ölçmez, bu adımı atlayın.")
             return
         if self.tek:
             s = SAG
