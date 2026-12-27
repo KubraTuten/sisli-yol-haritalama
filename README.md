@@ -1,47 +1,43 @@
 # Sisli havada yol haritalandırma
 
-Ses dalgalı mesafe sensörleri ve jiroskop taşıyan oyuncak araba, pistin kuş bakışı haritasını laptop ekranında canlı çizer. Öndeki engelde sesli uyarı verir ve güvenli hızı gösterir. İnternet ve uydudan konum gerekmez.
+Siste sürücü yolu göremez, kamera da işe yaramaz. Bu projede araç yolu ses sensörleri ve jiroskopla ölçüyor, haritasını ekrana canlı çiziyor. Önüne engel çıkınca uyarı veriyor ve o anki güvenli hızı gösteriyor. İnternet ya da GPS kullanmıyor.
 
-![Ekran görüntüsü, sanal verilerle](test/benzetim_ekrani.png)
+Şu an projeyi simülasyonla gösteriyoruz, gerçek araçta henüz denemedik.
 
-## Simülasyon (donanım gerekmez)
+![Sis simülasyonu](test/sis_simulasyonu_ekrani.png)
 
-Proje şimdilik yalnızca simülasyonla gösteriliyor. `simulasyon/sis_simulasyonu.html` dosyasını indirip çift tıklayın, tarayıcıda açılır. Açılış adımları ve jüriye anlatım: [simülasyon rehberi](simulasyon/README.md)
+## Simülasyonlar
 
-![Sis simülasyonu, sanal verilerle](test/sis_simulasyonu_ekrani.png)
+**Tarayıcıda:** Depoyu indirin ve `simulasyon/sis_simulasyonu.html` dosyasına çift tıklayın. Kullanımı ve jüriye anlatımı [simülasyon rehberinde](simulasyon/README.md).
 
-## Şu anki durum (27 Aralık 2026)
+**Gazebo ve ROS 2 ile:** Üç boyutlu, Linux'ta çalışıyor. Kurulum adımları [Gazebo rehberinde](ros2-gazebo/README.md).
 
-Donanım çalışması şimdilik bekliyor, kodlar ve rehberler duruyor.
+**Python ile:** Gerçek araç için yazdığımız harita programını sanal araçla çalıştırır.
 
-| Parça | Durum |
-|---|---|
-| Gazebo ve ROS 2 simülasyonu | ROS 2 Jazzy ve Gazebo Harmonic ile çalıştı. **Ekibin bilgisayarında henüz denenmedi.** |
-| Sis simülasyonu | Tarayıcıda çalışıyor. Veriler sanal, sisin sensörlere etkisi varsayım. |
-| Sensör | Kod, önde bir KY-032 (engel uyarısı) ve bir HC-SR04 (önce sağda, sonra solda iki tur) için ayarlı. Ayrıntı: [yapım rehberi](donanim/KY032_REHBERI.md) |
-| ESP32 kodu | Yazıldı, hatasız derlendi. **Gerçek kartta çalıştırılmadı.** |
-| Python harita programı | Sanal arabayla uçtan uca çalıştı. **Gerçek veriyle ve Windows'ta denenmedi.** |
-| Bağlantı şeması ve yapım rehberi | Yazıldı, donanım çalışması başlayınca uygulanacak. |
-| Kalibrasyon değerleri | `python/ayarlar.ini` içindeki sayılar tahmin, ölçülecek. |
-
-## Python programını donanımsız deneme
-
-1. [python.org](https://www.python.org/downloads/) adresinden Python kurun (3.9 ya da üstü). Kurulumda "Add python.exe to PATH" kutusunu işaretleyin.
-2. `python` klasöründe `1_benzetim.bat` dosyasına çift tıklayın. macOS ve Linux'ta: `python3 harita.py --benzetim`
-
-Sanal araba kendi kendine yola çıkar, virajı döner ve engelin önünde durur. Engelde bip sesi duymalısınız.
+1. [python.org](https://www.python.org/downloads/) adresinden Python 3.9 veya daha yeni bir sürüm kurun. Kurulumda "Add python.exe to PATH" kutusunu işaretleyin.
+2. `python` klasöründeki `1_benzetim.bat` dosyasına çift tıklayın. macOS ve Linux'ta aynı klasörde `python3 harita.py --benzetim` yazın.
 
 ## Kullanılan teknolojiler
 
-| Teknoloji | Nerede kullanılıyor? |
+| Teknoloji | Ne için kullandık? |
 |---|---|
-| HTML, CSS ve JavaScript (Canvas) | Tarayıcıda açılan [sis simülasyonu](simulasyon/README.md). Ek kütüphane yok. |
-| Web Audio | Simülasyondaki uyarı sesi |
-| Python 3 ve Tkinter | Canlı harita ekranı, sanal araba, kalibrasyon ve testler |
-| pySerial | ESP32 kabloyla bağlıyken veri okuma |
-| UDP (kablosuz ağ) | Ölçümlerin karttan bilgisayara gönderilmesi |
-| Arduino C++ | ESP32 ve [ESP-12 (ESP8266)](donanim/ESP12_REHBERI.md) kart kodları |
-| HC-SR04, KY-032, MPU6050 | Mesafe, engel ve dönüş ölçümü. Kurulum: [yapım rehberi](donanim/KY032_REHBERI.md) |
-| Gazebo ve ROS 2 | Üç boyutlu simülasyon, Linux'ta tek komutla açılır: [kurulum ve çalıştırma](ros2-gazebo/README.md) |
+| HTML, CSS, JavaScript | Tarayıcı simülasyonu |
+| Gazebo, ROS 2 | Üç boyutlu simülasyon |
+| Python, Tkinter | Harita programı, kalibrasyon ve testler |
+| Arduino C++ | ESP32 ve ESP8266 kart kodları |
+| UDP, pySerial | Karttan bilgisayara kablosuz ve kablolu veri aktarımı |
+| HC-SR04 | Sesle mesafe ölçümü |
+| KY-032 | Kızılötesiyle engel algılama |
+| MPU6050 | Jiroskop, aracın dönüşünü ölçer |
 
-Donanım bölümü şimdilik bekliyor, gerçek kartta denenmedi.
+## Neredeyiz?
+
+27 Aralık 2026 itibarıyla:
+
+- Tarayıcı simülasyonu çalışıyor.
+- Gazebo simülasyonu ROS 2 Jazzy ve Gazebo Harmonic ile çalıştı, kendi bilgisayarlarımızda henüz denemedik.
+- Python programı sanal araçla çalışıyor, gerçek sensör verisiyle denenmedi.
+- Kart kodları derlendi ama karta yüklenip çalıştırılmadı.
+- Donanım kısmına şimdilik ara verdik. Kod, önde bir KY-032 ve yanda bir HC-SR04 olacak şekilde ayarlı. `python/ayarlar.ini` içindeki değerler tahmin, donanım kurulunca ölçülecek.
+
+Donanım için: [yapım rehberi](donanim/KY032_REHBERI.md), [ESP-12 kurulumu](donanim/ESP12_REHBERI.md)
