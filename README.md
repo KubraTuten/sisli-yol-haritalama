@@ -30,13 +30,17 @@ Donanım çalışması şimdilik bekliyor, kodlar ve rehberler duruyor.
 
 Sanal araba kendi kendine yola çıkar, virajı döner ve engelin önünde durur. Engelde bip sesi duymalısınız.
 
-## Klasörler
+## Kullanılan teknolojiler
 
-- `simulasyon` tarayıcıda açılan sis simülasyonu ve [jüri anlatımı](simulasyon/README.md)
-- `plan` proje planı
-- `donanim` bağlantı şeması ve [cumartesi rehberi](donanim/CUMARTESI_REHBERI.md)
-- `gomulu-yazilim` ESP32 kodları: önce `baglanti_testi`, sonra `sisli_yol`
-  - ESP-12 (ESP8266) kartı için: `baglanti_testi_esp12`, sonra `sisli_yol_esp12` ([kurulum](donanim/ESP12_REHBERI.md)). Derlendi, gerçek kartta denenmedi.
-- `python` harita ekranı, benzetim, kalibrasyon ve `ayarlar.ini`
-- `pist` önerilen pist çizimi
-- `test` 10 nokta karşılaştırması ve yazılım testleri (`python test_yazilim.py`)
+| Teknoloji | Nerede kullanılıyor? |
+|---|---|
+| HTML, CSS ve JavaScript (Canvas) | Tarayıcıda açılan [sis simülasyonu](simulasyon/README.md). Ek kütüphane yok. |
+| Web Audio | Simülasyondaki uyarı sesi |
+| Python 3 ve Tkinter | Canlı harita ekranı, sanal araba, kalibrasyon ve testler |
+| pySerial | ESP32 kabloyla bağlıyken veri okuma |
+| UDP (kablosuz ağ) | Ölçümlerin karttan bilgisayara gönderilmesi |
+| Arduino C++ | ESP32 ve [ESP-12 (ESP8266)](donanim/ESP12_REHBERI.md) kart kodları |
+| HC-SR04, KY-032, MPU6050 | Mesafe, engel ve dönüş ölçümü. Kurulum: [yapım rehberi](donanim/KY032_REHBERI.md), [cumartesi rehberi](donanim/CUMARTESI_REHBERI.md) |
+| Gazebo ve ROS 2 | Üç boyutlu simülasyon. **Hazırlanıyor**, henüz depoda yok. |
+
+Donanım bölümü şimdilik bekliyor, gerçek kartta denenmedi.
