@@ -16,6 +16,7 @@ Donanım çalışması şimdilik bekliyor, kodlar ve rehberler duruyor.
 
 | Parça | Durum |
 |---|---|
+| Gazebo ve ROS 2 simülasyonu | ROS 2 Jazzy ve Gazebo Harmonic ile çalıştı. **Ekibin bilgisayarında henüz denenmedi.** |
 | Sis simülasyonu | Tarayıcıda çalışıyor. Veriler sanal, sisin sensörlere etkisi varsayım. |
 | Sensör | Kod, önde bir KY-032 (engel uyarısı) ve bir HC-SR04 (önce sağda, sonra solda iki tur) için ayarlı. Ayrıntı: [yapım rehberi](donanim/KY032_REHBERI.md) |
 | ESP32 kodu | Yazıldı, hatasız derlendi. **Gerçek kartta çalıştırılmadı.** |
@@ -41,6 +42,6 @@ Sanal araba kendi kendine yola çıkar, virajı döner ve engelin önünde durur
 | UDP (kablosuz ağ) | Ölçümlerin karttan bilgisayara gönderilmesi |
 | Arduino C++ | ESP32 ve [ESP-12 (ESP8266)](donanim/ESP12_REHBERI.md) kart kodları |
 | HC-SR04, KY-032, MPU6050 | Mesafe, engel ve dönüş ölçümü. Kurulum: [yapım rehberi](donanim/KY032_REHBERI.md) |
-| Gazebo ve ROS 2 | Üç boyutlu simülasyon. **Hazırlanıyor**, henüz depoda yok. |
+| Gazebo ve ROS 2 | Üç boyutlu simülasyon, Linux'ta tek komutla açılır: [kurulum ve çalıştırma](ros2-gazebo/README.md) |
 
 Donanım bölümü şimdilik bekliyor, gerçek kartta denenmedi.

@@ -1,0 +1,140 @@
+<?xml version="1.0"?>
+<!-- Sensör taşıyan küçük araba. Orijin, iki tekerleğin tam ortası (arabanın dönüş merkezi), zeminde.
+     Sensör yerleri ayar/gazebo_ayarlari.ini ile aynı olmalı: ön sensör 10 cm önde, yan sensörler 5 cm dışarıda. -->
+<sdf version="1.9">
+  <model name="araba">
+    <link name="govde">
+      <inertial><pose>0.02 0 0.04 0 0 0</pose><mass>0.4</mass>
+        <inertia><ixx>2.433e-04</ixx><iyy>7.800e-04</iyy><izz>9.633e-04</izz></inertia></inertial>
+      <collision name="kasa_c"><pose>0.02 0 0.045 0 0 0</pose><geometry><box><size>0.15 0.08 0.03</size></box></geometry></collision>
+      <collision name="on_destek_c"><pose>0.075 0 0.01 0 0 0</pose><geometry><sphere><radius>0.01</radius></sphere></geometry>
+        <surface><friction><ode><mu>0</mu><mu2>0</mu2></ode></friction></surface></collision>
+      <visual name="kasa_g"><pose>0.02 0 0.045 0 0 0</pose><geometry><box><size>0.15 0.08 0.03</size></box></geometry>
+        <material><ambient>0.05 0.55 0.52 1</ambient><diffuse>0.05 0.55 0.52 1</diffuse></material></visual>
+      <visual name="kart_g"><pose>-0.015 0 0.066 0 0 0</pose><geometry><box><size>0.055 0.03 0.012</size></box></geometry>
+        <material><ambient>0.05 0.1 0.25 1</ambient><diffuse>0.05 0.1 0.25 1</diffuse></material></visual>
+      <visual name="kamera_g"><pose>0.08 0 0.075 0 0 0</pose><geometry><box><size>0.02 0.03 0.03</size></box></geometry>
+        <material><ambient>0.1 0.1 0.1 1</ambient><diffuse>0.1 0.1 0.1 1</diffuse></material></visual>
+      <visual name="on_destek_g"><pose>0.075 0 0.01 0 0 0</pose><geometry><sphere><radius>0.01</radius></sphere></geometry>
+        <material><ambient>0.6 0.6 0.6 1</ambient><diffuse>0.6 0.6 0.6 1</diffuse></material></visual>
+      <visual name="kizilotesi_g"><pose>0.095 0 0.032 0 0 0</pose><geometry><box><size>0.008 0.02 0.008</size></box></geometry>
+        <material><ambient>0.7 0.1 0.1 1</ambient><diffuse>0.7 0.1 0.1 1</diffuse></material></visual>
+      <visual name="ses_on_1_g"><pose>0.0930 0.0120 0.05 1.5708 0 1.5708</pose><geometry><cylinder><radius>0.008</radius><length>0.012</length></cylinder></geometry>
+        <material><ambient>0.8 0.82 0.85 1</ambient><diffuse>0.8 0.82 0.85 1</diffuse></material></visual>
+      <visual name="ses_on_2_g"><pose>0.0930 -0.0120 0.05 1.5708 0 1.5708</pose><geometry><cylinder><radius>0.008</radius><length>0.012</length></cylinder></geometry>
+        <material><ambient>0.8 0.82 0.85 1</ambient><diffuse>0.8 0.82 0.85 1</diffuse></material></visual>
+      <visual name="ses_sag_1_g"><pose>0.0120 -0.0430 0.05 1.5708 0 0.0000</pose><geometry><cylinder><radius>0.008</radius><length>0.012</length></cylinder></geometry>
+        <material><ambient>0.8 0.82 0.85 1</ambient><diffuse>0.8 0.82 0.85 1</diffuse></material></visual>
+      <visual name="ses_sag_2_g"><pose>-0.0120 -0.0430 0.05 1.5708 0 0.0000</pose><geometry><cylinder><radius>0.008</radius><length>0.012</length></cylinder></geometry>
+        <material><ambient>0.8 0.82 0.85 1</ambient><diffuse>0.8 0.82 0.85 1</diffuse></material></visual>
+      <visual name="ses_sol_1_g"><pose>-0.0120 0.0430 0.05 1.5708 0 3.1416</pose><geometry><cylinder><radius>0.008</radius><length>0.012</length></cylinder></geometry>
+        <material><ambient>0.8 0.82 0.85 1</ambient><diffuse>0.8 0.82 0.85 1</diffuse></material></visual>
+      <visual name="ses_sol_2_g"><pose>0.0120 0.0430 0.05 1.5708 0 3.1416</pose><geometry><cylinder><radius>0.008</radius><length>0.012</length></cylinder></geometry>
+        <material><ambient>0.8 0.82 0.85 1</ambient><diffuse>0.8 0.82 0.85 1</diffuse></material></visual>
+
+      <!-- HC-SR04 yerine: dar konide 17 ışın. Sensör düğümü bunlardan tek bir ses yankısı üretir. -->
+      <sensor name="ses_on" type="gpu_lidar">
+        <pose>0.10 0 0.05 0 0 0</pose>
+        <topic>/ham/ses_on</topic>
+        <gz_frame_id>ses_on</gz_frame_id>
+        <update_rate>20</update_rate>
+        <lidar>
+          <scan><horizontal><samples>17</samples><resolution>1</resolution>
+            <min_angle>-0.14</min_angle><max_angle>0.14</max_angle></horizontal></scan>
+          <range><min>0.02</min><max>4.0</max></range>
+        </lidar>
+      </sensor>
+      <sensor name="ses_sag" type="gpu_lidar">
+        <pose>0 -0.05 0.05 0 0 -1.5707963</pose>
+        <topic>/ham/ses_sag</topic>
+        <gz_frame_id>ses_sag</gz_frame_id>
+        <update_rate>20</update_rate>
+        <lidar>
+          <scan><horizontal><samples>17</samples><resolution>1</resolution>
+            <min_angle>-0.14</min_angle><max_angle>0.14</max_angle></horizontal></scan>
+          <range><min>0.02</min><max>4.0</max></range>
+        </lidar>
+      </sensor>
+      <sensor name="ses_sol" type="gpu_lidar">
+        <pose>0 0.05 0.05 0 0 1.5707963</pose>
+        <topic>/ham/ses_sol</topic>
+        <gz_frame_id>ses_sol</gz_frame_id>
+        <update_rate>20</update_rate>
+        <lidar>
+          <scan><horizontal><samples>17</samples><resolution>1</resolution>
+            <min_angle>-0.14</min_angle><max_angle>0.14</max_angle></horizontal></scan>
+          <range><min>0.02</min><max>4.0</max></range>
+        </lidar>
+      </sensor>
+
+      <!-- KY-032 yerine: yalnızca 20 cm içinde engel var mı yok mu. -->
+      <sensor name="kizilotesi" type="gpu_lidar">
+        <pose>0.10 0 0.032 0 0 0</pose>
+        <topic>/ham/kizilotesi</topic>
+        <gz_frame_id>kizilotesi</gz_frame_id>
+        <update_rate>20</update_rate>
+        <lidar>
+          <scan><horizontal><samples>5</samples><resolution>1</resolution>
+            <min_angle>-0.05</min_angle><max_angle>0.05</max_angle></horizontal></scan>
+          <range><min>0.02</min><max>0.2</max></range>
+        </lidar>
+      </sensor>
+
+      <sensor name="jiroskop" type="imu">
+        <pose>-0.015 0 0.066 0 0 0</pose>
+        <topic>/ham/jiroskop</topic>
+        <gz_frame_id>govde</gz_frame_id>
+        <update_rate>100</update_rate>
+        <imu><angular_velocity><z><noise type="gaussian">
+          <mean>0</mean><stddev>0.003</stddev><bias_mean>0.02</bias_mean><bias_stddev>0.005</bias_stddev>
+        </noise></z></angular_velocity></imu>
+      </sensor>
+
+      <sensor name="kamera" type="rgbd_camera">
+        <pose>0.095 0 0.078 0 0.05 0</pose>
+        <topic>/ham/kamera</topic>
+        <gz_frame_id>kamera</gz_frame_id>
+        <update_rate>10</update_rate>
+        <!-- Uzaklık görüntüsü yalnızca sis eklemek içindir, haritada kullanılmaz. -->
+        <camera><horizontal_fov>1.2</horizontal_fov>
+          <image><width>480</width><height>300</height><format>R8G8B8</format></image>
+          <clip><near>0.02</near><far>10</far></clip></camera>
+      </sensor>
+    </link>
+    <link name="sol_teker">
+      <pose>0 0.05 0.03 -1.5708 0 0</pose>
+      <inertial><mass>0.03</mass><inertia><ixx>7.312e-06</ixx><iyy>7.312e-06</iyy><izz>1.350e-05</izz></inertia></inertial>
+      <collision name="c"><geometry><cylinder><radius>0.03</radius><length>0.015</length></cylinder></geometry>
+        <surface><friction><ode><mu>1.2</mu><mu2>1.2</mu2></ode></friction></surface></collision>
+      <visual name="g"><geometry><cylinder><radius>0.03</radius><length>0.015</length></cylinder></geometry>
+        <material><ambient>0.05 0.05 0.05 1</ambient><diffuse>0.05 0.05 0.05 1</diffuse></material></visual>
+    </link>
+    <joint name="sol_teker_mili" type="revolute">
+      <parent>govde</parent><child>sol_teker</child>
+      <axis><xyz>0 0 1</xyz><limit><lower>-1e16</lower><upper>1e16</upper></limit></axis>
+    </joint>
+    <link name="sag_teker">
+      <pose>0 -0.05 0.03 -1.5708 0 0</pose>
+      <inertial><mass>0.03</mass><inertia><ixx>7.312e-06</ixx><iyy>7.312e-06</iyy><izz>1.350e-05</izz></inertia></inertial>
+      <collision name="c"><geometry><cylinder><radius>0.03</radius><length>0.015</length></cylinder></geometry>
+        <surface><friction><ode><mu>1.2</mu><mu2>1.2</mu2></ode></friction></surface></collision>
+      <visual name="g"><geometry><cylinder><radius>0.03</radius><length>0.015</length></cylinder></geometry>
+        <material><ambient>0.05 0.05 0.05 1</ambient><diffuse>0.05 0.05 0.05 1</diffuse></material></visual>
+    </link>
+    <joint name="sag_teker_mili" type="revolute">
+      <parent>govde</parent><child>sag_teker</child>
+      <axis><xyz>0 0 1</xyz><limit><lower>-1e16</lower><upper>1e16</upper></limit></axis>
+    </joint>
+
+    <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
+      <left_joint>sol_teker_mili</left_joint>
+      <right_joint>sag_teker_mili</right_joint>
+      <wheel_separation>0.1</wheel_separation>
+      <wheel_radius>0.03</wheel_radius>
+      <topic>/cmd_vel</topic>
+      <odom_topic>/ham/tekerlek_konumu</odom_topic>
+      <tf_topic>/ham/tekerlek_tf</tf_topic>
+      <odom_publish_frequency>20</odom_publish_frequency>
+    </plugin>
+  </model>
+</sdf>

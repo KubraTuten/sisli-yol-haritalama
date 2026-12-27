@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<!-- Gazebo penceresinde görünen sis örtüsü: duvarların üstünde duran yarı saydam ince bir katman.
+     Yalnızca görüntüdür. Sensörlerin hepsi örtünün altında kaldığı için hiçbir ölçümü değiştirmez.
+     Arabanın kamerasındaki sisi dugumler/sis_dugumu.py ekler. -->
+<sdf version="1.9">
+  <model name="sis">
+    <static>true</static>
+    <link name="sis">
+      <visual name="ortu">
+        <pose>0.6 0.6 0.18 0 0 0</pose>
+        <geometry><cylinder><radius>6</radius><length>0.001</length></cylinder></geometry>
+        <cast_shadows>false</cast_shadows>
+        <!-- 1'e yaklaştıkça örtü hafifler -->
+        <transparency>0.88</transparency>
+        <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><specular>0 0 0 1</specular><emissive>0.4 0.41 0.43 1</emissive></material>
+      </visual>
+    </link>
+  </model>
+</sdf>
