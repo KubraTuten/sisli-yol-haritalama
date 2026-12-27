@@ -8,14 +8,20 @@ import sys
 import unittest
 from pathlib import Path
 
+from PIL import Image
+
 PAKET = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(PAKET / "dugumler"), str(PAKET.parents[2] / "python")]
+sys.path[:0] = [str(PAKET / "dugumler"), str(PAKET.parents[2] / "python"), str(PAKET.parents[2] / "test")]
 from ayar import Ayarlar  # noqa: E402
 from benzetim import ENGEL_YERI, duvarlar, kontrol_noktalari, yana_kay  # noqa: E402
 from cekirdek import ON, SAG, SOL, Sistem, paket_yaz  # noqa: E402
+import gosterge  # noqa: E402
+from ozet import ozetle  # noqa: E402
 from ses_yankisi import gelis_acisi, yanki  # noqa: E402
 from surus import Surus  # noqa: E402
 
+# Eskiden tek yanlış yankı yüzünden virajda takılan turlar
+ESKIDEN_TAKILAN = (67, 133, 192, 223, 262, 303, 344)
 ISIN, YARI, DT = 17, 0.14, 0.06
 ADIM = 2 * YARI / (ISIN - 1)
 
@@ -79,7 +85,6 @@ def tur(tohum, sure=25):
 
 def uygun_nokta(s):
     """Kontrol noktalarından kaçı haritadaki duvara 5 cm'den yakın."""
-    sys.path.insert(0, str(PAKET.parents[2] / "test"))
     from olcum_karsilastir import duvara_uzaklik
     return sum(duvara_uzaklik(p, s.duvar.values()) <= 5 for p in kontrol_noktalari())
 
@@ -94,6 +99,42 @@ class Testler(unittest.TestCase):
         self.assertIsNone(yanki([math.inf] * 5, 0.02))
         self.assertAlmostEqual(yanki([0.3 / math.cos((i - 2) * 0.02) for i in range(5)], 0.02), 0.3, places=3)
 
+    def test_levha(self):
+        s = Sistem(Ayarlar(PAKET / "ayar/gazebo_ayarlari.ini"))
+        self.assertEqual(gosterge.levha_icerigi(s, False)[0], "HAZIRLANIYOR")
+        self.assertEqual(gosterge.levha_icerigi(s, True)[0], "YOL AÇIK")
+        for _ in range(3):
+            s._on_olcum(20)
+        icerik = gosterge.levha_icerigi(s, True)
+        self.assertEqual(icerik[:2], ("ENGEL", "20 cm"))
+        resim = gosterge.levha(icerik)
+        kopya = Image.new("RGB", resim.size)
+        for x0, y0, x1, y1, renk in gosterge.dikdortgenler(resim):
+            kopya.paste(renk, (x0, y0, x1, y1))
+        self.assertEqual(kopya.tobytes(), resim.tobytes())      # parçalar levhanın aynısını verir
+
+    def test_ozet(self):
+        s = tur(1)[0]
+        o = ozetle(s)
+        self.assertTrue(o.tam and o.tuttu)
+        self.assertEqual(o.uygun, uygun_nokta(s))
+        self.assertLessEqual(o.ortalama, o.en_cok)
+        kayik = [(x + 30, y + 30) for x, y in s.duvar[SAG]]
+        s.duvar = {SAG: kayik, SOL: []}                 # bozuk harita "tuttu" dememeli
+        self.assertFalse(ozetle(s).tuttu)
+        self.assertFalse(ozetle(Sistem(s.ayar)).tam)    # hiç gitmemiş araba
+        gosterge.ozet_resmi(ozetle(Sistem(s.ayar)))
+
+    def test_tek_yanlis_yanki(self):
+        """Düz yolda giderken 4 cm sapan tek ölçüm arabayı sert döndürmez."""
+        for yon in (1, -1):
+            s = Surus(0.25, 0.15, 0.40, 0.05)
+            for i in range(100):
+                s.yan_olcum(("sag", "sol")[i % 2], 0.15 + (-0.03 if i % 2 == 0 else 0.03))
+                s.adim(0.12, 0.0, 1.0, False)
+            s.yan_olcum("sag", 0.12 + yon * 0.04)
+            self.assertLess(abs(s.adim(0.06, 0.0, 1.0, False)[1]), 1.2)
+
     def test_turlar(self):
         for tohum in range(1, 11):
             with self.subTest(tohum=tohum):
@@ -103,6 +144,16 @@ class Testler(unittest.TestCase):
                 self.assertGreater(en_yakin, 9)     # gövde duvara değmedi
                 self.assertTrue(s.uyari)
                 self.assertEqual(erken, 0)          # virajda boş yere uyarı yok
+                self.assertGreaterEqual(uygun_nokta(s), 8)
+
+    def test_eskiden_takilan_turlar(self):
+        """Uyarı burada denetlenmez: 303. turda araba takılmıyor ama virajda kısa bir yanlış uyarı hâlâ çıkıyor."""
+        for tohum in ESKIDEN_TAKILAN:
+            with self.subTest(tohum=tohum):
+                s, _, en_yakin, kalan, (x, _) = tur(tohum)
+                self.assertLess(x, -90)             # virajı geçti
+                self.assertTrue(5 < kalan < 25)     # engelin önünde durdu
+                self.assertGreater(en_yakin, 9)
                 self.assertGreaterEqual(uygun_nokta(s), 8)
 
 

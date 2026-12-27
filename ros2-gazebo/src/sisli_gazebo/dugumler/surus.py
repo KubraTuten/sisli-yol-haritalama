@@ -18,6 +18,8 @@ IZLEME = 7.0                # büyüdükçe şeride daha sert döner (1 / metre)
 OLCUM_OYNAMASI = 0.005      # metre
 VIRAJ_DEGISIMI = 3.0        # yolun eğriliği ne kadar hızlı değişebilir
 AYKIRI = 0.05               # beklenenden bu kadar sapan yan ölçüm yanlış yankı sayılır
+EN_COK_DUZELTME = 0.01      # tek yan ölçüm hesabı en çok bu kadar düzeltir: 3-5 cm sapan bir yanlış yankı
+                            # AYKIRI sınırına takılmaz ama direksiyonu sonuna kadar kırdırabiliyordu
 EN_COK_DONUS = 1.6
 HIZLANMA = 0.25             # metre/saniye kare
 
@@ -45,6 +47,7 @@ class Surus:
             if self._aykiri < 4 or abs(olcum) > self.bosluk:
                 return
         self._aykiri = 0
+        fark = max(-EN_COK_DUZELTME, min(EN_COK_DUZELTME, fark))
         kazanc = self.P[:, 0] / (self.P[0, 0] + OLCUM_OYNAMASI ** 2)
         self.x = self.x + kazanc * fark
         self.P = self.P - np.outer(kazanc, self.P[0])

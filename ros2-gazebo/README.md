@@ -65,9 +65,11 @@ python3 ../test/olcum_karsilastir.py sonuclar/son_harita.csv
 
 ## Ekranda ne var?
 
+- Büyük levha: Haritanın üstünde durur. Yol açıksa yeşil, engel varsa kırmızı olur, altında güvenli hız yazar.
 - Kamera: Arabanın önünü gösterir. Siste neredeyse hiçbir şey seçilmez.
 - Gosterge: Güvenli hız, üç ses sensörünün mesafesi ve engel uyarısı.
 - Harita: Sağ duvar turkuaz, sol duvar sarı, arabanın yolu gri, engel kırmızı. Bir kare 10 cm.
+- Doğruluk kutusu: Araba durunca çıkar. Pistteki 10 noktadan kaçının haritada 5 cm'den az saptığını yazar, gerçek pisti ince beyaz çizgiyle gösterir. Yeşil noktalar tutan, kırmızılar tutmayan yerlerdir. Karşılaştırma tur bitince yapılır, haritayı değiştirmez.
 - Renkli koniler: Ses sensörlerinin o an ölçtüğü mesafe.
 
 ## Nasıl çalışıyor?
@@ -85,6 +87,7 @@ Programlar `src/sisli_gazebo/dugumler` klasöründe:
 |---|---|
 | `sensor_dugumu.py` | ESP32'nin yerine geçer, aynı biçimde paket yollar |
 | `harita_dugumu.py` | Gerçek araba için yazılan `python/cekirdek.py` ile haritayı, uyarıyı ve güvenli hızı hesaplar |
+| `ozet.py` | Tur bitince haritayı pistin bilinen ölçüleriyle karşılaştırır |
 | `surucu_dugumu.py`, `surus.py` | Şeridi izler, güvenli hızı aşmaz, engelden 15 cm önce durur |
 | `sis_dugumu.py` | Kamera görüntüsüne uzaklığa göre sis ekler |
 
